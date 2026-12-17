@@ -222,3 +222,31 @@ def test_quotes_between_inventory_levels(small: Solution) -> None:
     np.testing.assert_allclose(mid_b[:, 0], M.best_bid(SMALL, 0.0, p, z), atol=1e-14)
     top_b, top_a = quotes_at(small, 0.0, p, q=[float(SMALL.Q) - 5.0])
     assert np.all(np.isnan(top_b)) and not np.any(np.isnan(top_a))
+
+
+def test_model_functions_by_the_numbers_of_section_4_1() -> None:
+    """Values computed by hand from the formulas of section 4.1 and Table 1."""
+    assert M.k_of_t(TABLE1, 0.0) == pytest.approx(35.0)
+    assert M.k_of_t(TABLE1, 1.0) == pytest.approx(50.0)
+    assert M.k_of_t(TABLE1, 0.5) == pytest.approx(35.0 + 15.0 * (np.exp(0.75) - 1) / (np.exp(1.5) - 1))
+    assert M.activity(TABLE1, 0.0, 0.5) == pytest.approx(100.0 * 0.5)
+    assert M.activity(TABLE1, 1.0, 0.1) == pytest.approx(250.0 * 0.3)  # sqrt(0.09) = 0.3
+    assert M.activity(TABLE1, 0.5, 0.2) == pytest.approx((100 + 150 * (np.e - 1) / (np.e**2 - 1)) * 0.4)
+    assert M.sigma_latent(TABLE1, 0.0, 0.0) == pytest.approx(0.7)
+    assert M.sigma_latent(TABLE1, 1.0, 2.0) == pytest.approx(0.6 + 0.3 + 0.1 / 5)
+    assert M.sigma_latent(TABLE1, 0.5, 1.0) == pytest.approx(0.6 + 0.3 / 8 + 0.05)
+    assert M.varsigma(TABLE1, 0.0, 0.5) == pytest.approx(0.25 * 0.7)
+    assert M.shape_bid(TABLE1, 0.0, 0.5, 0.45) == pytest.approx((0.9 / 0.95) * np.exp(-35 * 0.05))
+    assert M.shape_ask(TABLE1, 1.0, 0.3, 0.4) == pytest.approx((1.2 / 1.3) * np.exp(-50 * 0.1))
+
+
+def test_values_between_kept_times_are_linear_in_t(small: Solution) -> None:
+    from queuesim.hjb import values_at
+
+    t0, t1 = float(small.t[3]), float(small.t[4])
+    p = np.array([0.3, 0.5])
+    mixed = values_at(small, 0.75 * t0 + 0.25 * t1, p)
+    np.testing.assert_allclose(
+        mixed, 0.75 * values_at(small, t0, p) + 0.25 * values_at(small, t1, p), atol=1e-12
+    )
+    assert np.max(np.abs(values_at(small, t0, p) - values_at(small, t1, p))) > 1e-6

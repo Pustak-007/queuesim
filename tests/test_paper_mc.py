@@ -25,6 +25,22 @@ def _no_quotes(name: str, bounded: bool) -> mc.Policy:
     return mc.Policy(name, quote, bounded)
 
 
+@pytest.fixture(scope="module")
+def averse() -> Solution:
+    """A model where the running penalty is a large part of the objective."""
+    return solve(SMALL.with_(gamma=0.05), 200, 80)
+
+
+def test_value_against_simulated_objective_when_inventory_is_costly(averse: Solution) -> None:
+    par = averse.params
+    out = mc.simulate(par, [mc.optimal(averse)], 4000, 200)["optimal"]
+    value = float(np.interp(0.5, averse.p, averse.V[0][:, len(averse.q) // 2]))
+    se = float(np.std(out.objective, ddof=1) / np.sqrt(len(out.objective)))
+    assert abs(np.mean(out.objective) - value) <= 3 * se + 0.05
+    penalty = out.marked - par.gamma_T * out.q_T**2 * out.p_T * (1 - out.p_T) - out.objective
+    assert np.mean(penalty) > 0.1  # several times the tolerance: a wrong penalty shows
+
+
 def test_value_against_simulated_objective(small: Solution) -> None:
     """V(0, 1/2, 0) is the optimum: the optimal policy attains it, the others do not exceed it."""
 
@@ -93,7 +109,17 @@ def test_var_and_es_conventions() -> None:
 
 def test_bootstrap_interval_covers_and_has_the_right_width() -> None:
     rng = np.random.default_rng(1)
-    o = mc.Outcome(rng.normal(3.0, 2.0, 10000), rng.normal(0, 1, 10000), np.zeros(1), np.zeros(1), 0, 0, 0)
+    o = mc.Outcome(
+        rng.normal(3.0, 2.0, 10000),
+        rng.normal(0, 1, 10000),
+        np.zeros(1),
+        np.zeros(1),
+        np.zeros(1),
+        np.zeros(1),
+        0,
+        0,
+        0,
+    )
     tab = mc.table(o, np.random.default_rng(2), resamples=300)
     assert tab["mean"]["se"] == pytest.approx(0.02, rel=0.05)
     assert tab["std"]["lo"] < 2.0 < tab["std"]["hi"]
@@ -128,3 +154,45 @@ def test_spread_income_limit() -> None:
         se = float(np.std(income, ddof=1) / np.sqrt(n_paths))
         value = float(np.interp(p0, sol.p, sol.V[0][:, len(sol.q) // 2]))
         assert abs(value - income.mean()) <= 3 * se + 1e-3, (p0, value, income.mean(), se)
+
+
+def test_settlement_draws_the_outcome_with_probability_p_T() -> None:
+    def buy(n: int, t: float, p: np.ndarray, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return np.where(q >= SMALL.Q, np.nan, np.maximum(p - 0.01, 0.0)), np.full_like(p, np.nan)
+
+    o = mc.simulate(SMALL.with_(sigma0=2.0), [mc.Policy("buy", buy, True)], 4000, 100)["buy"]
+    np.testing.assert_allclose(o.pnl - o.marked, o.q_T * (o.y - o.p_T), atol=1e-9)
+    assert set(np.unique(o.y)) <= {0.0, 1.0}
+    assert np.mean(o.y[o.p_T < 0.25]) < 0.25 and np.mean(o.y[o.p_T > 0.75]) > 0.75
+    assert min(np.sum(o.p_T < 0.25), np.sum(o.p_T > 0.75)) > 200  # both tails are reached
+
+
+def test_policies_quote_what_they_should(small: Solution) -> None:
+    """Myopic = brute-force argmax at z = 0; optimal = the solver's quotes; AS = its formula."""
+    from queuesim.hjb import quotes_at
+
+    rng = np.random.default_rng(5)
+    p = rng.uniform(0.02, 0.98, 30)
+    t = 0.3
+    grid = np.linspace(0, 1, 200_001)
+    bid, ask = mc.myopic(SMALL, None).quote(0, t, p, np.zeros_like(p))
+    for k in range(len(p)):
+        assert abs(bid[k] - grid[np.argmax(M.intensity_bid(SMALL, t, p[k], grid) * (p[k] - grid))]) <= 1e-5
+        assert abs(ask[k] - grid[np.argmax(M.intensity_ask(SMALL, t, p[k], grid) * (grid - p[k]))]) <= 1e-5
+    n = 60
+    tn = float(small.t[n])
+    q = rng.choice(small.q, len(p))
+    b, a = mc.optimal(small).quote(n, tn, p, q)
+    rb, ra = quotes_at(small, tn, p)
+    cols = np.rint((q + SMALL.Q) / SMALL.Delta).astype(int)
+    np.testing.assert_allclose(b, rb[np.arange(len(p)), cols], atol=1e-12)
+    np.testing.assert_allclose(a, ra[np.arange(len(p)), cols], atol=1e-12)
+    # Avellaneda-Stoikov at one point by hand: r = p - q (2 gamma) varsigma^2 (T - t)
+    pq, qq = np.array([0.4]), np.array([20.0])
+    b, a = mc.avellaneda_stoikov(SMALL).quote(0, 0.25, pq, qq)
+    s2 = M.varsigma(SMALL, 0.25, 0.4) ** 2
+    g = 2 * SMALL.gamma
+    r = 0.4 - 20.0 * g * s2 * 0.75
+    half = 0.5 * g * s2 * 0.75 + np.log(1 + g * SMALL.Delta / M.k_of_t(SMALL, 0.25)) / (g * SMALL.Delta)
+    np.testing.assert_allclose([b[0], a[0]], [r - half, r + half], rtol=1e-12)
+    assert (a[0] + b[0]) / 2 < 0.4  # long: the quotes move down
