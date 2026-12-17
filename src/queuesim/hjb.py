@@ -231,29 +231,46 @@ def solve_latent(
 # --- quotes from a solution -------------------------------------------------------------------------
 
 
-def values_at(sol: Solution, m: int, p: Array) -> Array:
-    """V(t[m], p, q) for every q, by linear interpolation in p (shape (len(p), len(q)))."""
+def values_at(sol: Solution, t: float, p: Array) -> Array:
+    """V(t, p, q) for every q (shape (len(p), len(q))): linear in p, and in t between kept times."""
     p = np.atleast_1d(np.asarray(p, dtype=np.float64))
-    out = np.empty((len(p), len(sol.q)))
-    for i in range(len(sol.q)):
-        out[:, i] = np.interp(p, sol.p, sol.V[m][:, i])
+    hi = int(np.searchsorted(sol.t, t, side="left"))
+    if hi == len(sol.t) or (sol.t[hi] != t and hi == 0):
+        raise ValueError(f"t = {t} is outside the kept times")
+    if sol.t[hi] == t:
+        slots = [(hi, 1.0)]
+    else:
+        w = (t - sol.t[hi - 1]) / (sol.t[hi] - sol.t[hi - 1])
+        slots = [(hi - 1, 1.0 - w), (hi, w)]
+    out = np.zeros((len(p), len(sol.q)))
+    for m, weight in slots:
+        for i in range(len(sol.q)):
+            out[:, i] += weight * np.interp(p, sol.p, sol.V[m][:, i])
     return out
 
 
-def quotes_at(sol: Solution, m: int, p: Array, quotes: int | None = None) -> tuple[Array, Array]:
-    """Optimal bid and ask at (t[m], p, every q); NaN where that side is not quoted (q = +-Q).
+def quotes_at(sol: Solution, t: float, p: Array, exact: bool = False) -> tuple[Array, Array]:
+    """Optimal bid and ask at (t, p, every q), NaN where that side is not quoted (q = +-Q).
 
-    `quotes` overrides the quote grid of the solution (None in the call means: the solution's own).
+    As in section 4.2: V interpolated, then the solver's own maximisation (its quote grid), or the
+    exact maximiser if `exact`.
     """
     p = np.atleast_1d(np.asarray(p, dtype=np.float64))
-    grid = sol.quotes if quotes is None else quotes
-    V = values_at(sol, m, p)
-    _, _, pib, pia, _, _ = hamiltonians(sol.params, float(sol.t[m]), p, V, grid, None)
+    V = values_at(sol, t, p)
+    _, _, pib, pia, _, _ = hamiltonians(sol.params, t, p, V, None if exact else sol.quotes, None)
     return pib, pia
 
 
-def spread_and_skew(sol: Solution, m: int, p: Array) -> tuple[Array, Array]:
+def spread_and_skew(sol: Solution, t: float, p: Array, exact: bool = False) -> tuple[Array, Array]:
     """Spread pi^a - pi^b and skew (pi^a + pi^b)/2 - p, shape (len(p), len(q)); NaN at q = +-Q."""
     p = np.atleast_1d(np.asarray(p, dtype=np.float64))
-    pib, pia = quotes_at(sol, m, p)
+    pib, pia = quotes_at(sol, t, p, exact)
     return pia - pib, 0.5 * (pia + pib) - p[:, None]
+
+
+def keep_for(n_t: int, times: Sequence[float]) -> list[int]:
+    """Time indices to keep so that every t in `times` can be interpolated."""
+    out: set[int] = set()
+    for t in times:
+        out |= {int(np.floor(t * n_t + 1e-9)), int(np.ceil(t * n_t - 1e-9))}
+    return sorted(out)

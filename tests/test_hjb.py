@@ -138,7 +138,7 @@ def test_mirror_symmetry(small: Solution) -> None:
     for m in (0, len(small.t) // 2, len(small.t) - 2):
         V = small.V[m]
         np.testing.assert_allclose(V, V[::-1, ::-1], rtol=0, atol=1e-12)
-        _, skew = spread_and_skew(small, m, small.p)
+        _, skew = spread_and_skew(small, float(small.t[m]), small.p)
         inner = skew[:, 1:-1]
         np.testing.assert_allclose(inner, -inner[::-1, ::-1], rtol=0, atol=1e-9)
         centre = len(small.p) // 2
@@ -150,7 +150,7 @@ def test_value_and_quotes_respond_to_inventory_as_they_must(small: Solution) -> 
     centre = len(small.p) // 2
     V = small.V[0][centre]
     assert np.argmax(V) == len(small.q) // 2
-    _, skew = spread_and_skew(small, 0, np.array([0.5]))
+    _, skew = spread_and_skew(small, 0.0, np.array([0.5]))
     assert np.all(np.diff(skew[0, 1:-1]) < 0)
 
 
@@ -200,8 +200,8 @@ def test_latent_route_agrees_and_the_gap_shrinks() -> None:
         probe = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
         v1 = np.array([np.interp(probe, one.p, one.V[0][:, i]) for i in range(len(one.q))])
         v2 = np.array([np.interp(probe, two.p, two.V[0][:, i]) for i in range(len(two.q))])
-        b1, a1 = quotes_at(one, 0, probe)
-        b2, a2 = quotes_at(two, 0, probe)
+        b1, a1 = quotes_at(one, 0.0, probe)
+        b2, a2 = quotes_at(two, 0.0, probe)
         gaps.append((float(np.max(np.abs(v1 - v2))), float(np.nanmax(np.abs(np.r_[b1 - b2, a1 - a2])))))
     assert gaps[-1][0] < 2e-3 and gaps[-1][1] < 2e-4, gaps
     assert gaps[0][0] > gaps[1][0] > gaps[2][0], gaps
