@@ -13,6 +13,10 @@ def test_development_period_is_open() -> None:
 def test_reading_past_the_cut_is_refused() -> None:
     with pytest.raises(TestPeriodClosed):
         check_period(TEST_START + timedelta(microseconds=1))
+    # also after the other test may have run: without the explicit flag it stays closed. (Without
+    # `now`, this test passed before 21 December for the wrong reason, as a planted error showed.)
+    with pytest.raises(TestPeriodClosed):
+        check_period(TEST_START + timedelta(microseconds=1), now=TEST_RUN_FROM + timedelta(days=30))
     hong_kong = timezone(timedelta(hours=8))
     with pytest.raises(TestPeriodClosed):  # 08:01 in Hong Kong is 00:01 UTC
         check_period(datetime(2026, 12, 18, 8, 1, tzinfo=hong_kong))

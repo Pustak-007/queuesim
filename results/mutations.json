@@ -1,0 +1,404 @@
+[
+ {
+  "file": "engine.hpp",
+  "error": "fee rounded down",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "fee not falling towards 1",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "rebate doubled",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "maker pays with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "taker on the other side pays no fee",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "our taker fee not charged",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "maker and taker swapped in reports",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "pessimistic acts as optimistic",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "pro rata rounded in our favour",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "optimistic counts half the cancels",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "growth taken for cancels",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "new order jumps the queue",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "better level does not become best",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "next ask skips a level",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "next bid skips a level",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "newer level does not clear crossed ones",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "trade leaves the level as it was",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "trade hits the aggressor's side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "queue counted at better prices",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "own orders share no trade",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "trade does not move the queue",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "crossing depth used twice",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "crossed order keeps resting",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "crossing depth misses the touching level",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "ids may repeat",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "refused ids may be used again",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "self-cross checked on the wrong side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "post-only ignored",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "orders off the tick accepted",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "taking leaves half the size",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "rest of a crossing order rests",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "cancelled order keeps resting",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "worst own order first",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "settlement ignores the outcome",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "orders survive settlement",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "orders accepted after settlement",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "orders arrive at once",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "cancels take the order latency",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "reports arrive at once",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "market data arrive at once",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "orders before the market at equal times",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "messages of one moment reversed",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "timer a moment in the past accepted",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "core accepts time going back",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "core accepts events after settlement",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "core accepts events off the tick",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "engine.hpp",
+  "error": "core accepts empty trades",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: pessimistic never moves",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: pro rata by the new size",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: no queue at the trade price",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: crossed orders filled in full",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: settlement ignores the outcome",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: worst price taken as best",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: timers before messages",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: cancels arrive at once",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "reference.py",
+  "error": "reference: post-only ignored",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "spec.py",
+  "error": "Python fee rounded down",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "spec.py",
+  "error": "Python rebate one unit too high",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "spec.py",
+  "error": "Python accepts time going back",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "period.py",
+  "error": "reads an hour into the test period",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "period.py",
+  "error": "test period open by default",
+  "noticed": false,
+  "only_by_golden": false
+ },
+ {
+  "file": "period.py",
+  "error": "test period open before the other test",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "period.py",
+  "error": "record at the cut kept",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "generate.py",
+  "error": "streams without trades",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "generate.py",
+  "error": "streams without jumps",
+  "noticed": false,
+  "only_by_golden": true
+ },
+ {
+  "file": "generate.py",
+  "error": "schedules never post-only",
+  "noticed": false,
+  "only_by_golden": true
+ },
+ {
+  "file": "generate.py",
+  "error": "schedules never cancel",
+  "noticed": false,
+  "only_by_golden": true
+ }
+]

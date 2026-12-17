@@ -83,6 +83,11 @@ ERRORS = [
     (H, "|| i != n - 1) return i;", ") return i;", "core accepts events after settlement"),
     (H, "if (e.price <= 0 || e.price >= ONE || e.price % c.tick != 0) return i;", "if (e.price <= 0 || e.price >= ONE) return i;", "core accepts events off the tick"),
     (H, "if (e.size < 0 || (e.kind == TRADE && e.size == 0)) return i;", "if (e.size < 0) return i;", "core accepts empty trades"),
+    # the quoting strategy of the benchmark, in C++ and in Python
+    ("quote.hpp", "const std::int64_t passive = 1 - m.f[1];", "const std::int64_t passive = m.f[1];", "C++ strategy: trade taken off the wrong side"),
+    ("quote.hpp", "if (o.remaining == 0) o.on = false;", "if (o.remaining < 0) o.on = false;", "C++ strategy: filled order still believed live"),
+    ("quote.hpp", "e.place(next_id_, side, target, size_, true);", "e.place(next_id_, side, target, size_, false);", "C++ strategy: not post-only"),
+    ("generate.py", "self.view[(passive, price)] = max(0, self.view.get((passive, price), 0) - size)", "self.view[(passive, price)] = self.view.get((passive, price), 0)", "Python strategy: trades ignored"),
     # the reference
     ("reference.py", "o.ahead = min(o.ahead, size)", "o.ahead = min(o.ahead, old)", "reference: pessimistic never moves"),
     ("reference.py", "o.ahead = min(o.ahead - o.ahead * gone // old, size)", "o.ahead = min(o.ahead - o.ahead * gone // size if size else 0, size)", "reference: pro rata by the new size"),
@@ -148,12 +153,13 @@ def plant(folder: Path, number: int, error: tuple[str, str, str, str] | None, mo
     shutil.copytree(ROOT / "cpp", source / "cpp", ignore=skip)
     if error is not None:
         name, old, new, _ = error
-        path = source / "cpp" / "include" / "queuesim" / name if name == H else source / "queuesim" / name
+        cpp = name.endswith(".hpp")
+        path = source / "cpp" / "include" / "queuesim" / name if cpp else source / "queuesim" / name
         text = path.read_text()
         if text.count(old) != 1:
             raise SystemExit(f"{name}: {old!r} occurs {text.count(old)} times")
         path.write_text(text.replace(old, new))
-    if error is not None and error[0] == H:
+    if error is not None and error[0].endswith(".hpp"):
         build(source)
     else:
         shutil.copy(module, source / "queuesim" / module.name)

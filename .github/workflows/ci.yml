@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Builds the C++ module: gcc on Linux, Apple clang on macOS.
+      - run: pip install ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - run: pytest -q
+      - name: Golden replays and README numbers still follow from the stored results
+        run: |
+          python bench/golden.py > /dev/null
+          python bench/report.py
+          git diff --exit-code README.md
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/fuzz -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build/fuzz
+      - run: ctest --test-dir build/fuzz --output-on-failure
