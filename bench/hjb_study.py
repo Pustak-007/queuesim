@@ -50,7 +50,7 @@ def run(job: tuple[str, int, int, int | None]) -> dict[str, object]:
     else:
         sol = solve_latent(par, n_t, n_space, keep=keep)
     out: dict[str, object] = {
-        "route": route, "n_t": n_t, "n_space": n_space, "quotes": quotes, "seconds": sol.seconds,
+        "route": route, "n_t": n_t, "n_space": n_space, "quote_grid": quotes, "seconds": sol.seconds,
         "iterations_max": max(sol.iterations) if sol.iterations else 0,
         "iterations_mean": float(np.mean(sol.iterations)) if sol.iterations else 0.0,
         "at_limit": sol.at_limit, "diverged": sol.diverged,
@@ -91,7 +91,7 @@ def main(out: Path) -> None:
         level = chosen_level if chosen_level is not None else len(LEVELS) - 1
         n_t, n_p = LEVELS[level]
         grids = list(pool.map(run, [("p", n_t, n_p, m) for m in (10**2, 10**3, 10**4, 10**6)]))
-        by_m = {10**5: joint[level], **{g["quotes"]: g for g in grids}}  # type: ignore[misc]
+        by_m = {10**5: joint[level], **{g["quote_grid"]: g for g in grids}}  # type: ignore[misc]
         finest = by_m[10**6]
         chosen_m = next(m for m in sorted(by_m) if gap(by_m[m], finest)[0] <= GRID_TOL)  # type: ignore[arg-type]
         fine_t, fine_p = LEVELS[-1]

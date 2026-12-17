@@ -56,6 +56,7 @@ class Outcome:
     pnl: Array
     q_T: Array
     objective: Array
+    marked: Array  # X_T + q_T p_T: E[PnL] = E[marked] since P(Y = 1 | F_T) = p_T
     cut: int  # fills cut at the inventory bound
     fills: int
     beyond: int  # paths whose |q| ever exceeded Q (unbounded policies)
@@ -185,7 +186,7 @@ def simulate(
     for pol, st in zip(policies, state, strict=True):
         X, q = st.X, st.q
         objective = X + q * p - par.gamma_T * q * q * p * (1.0 - p) - st.run
-        out[pol.name] = Outcome(X + q * y, q, objective, st.cut, st.fills, int(st.beyond.sum()))
+        out[pol.name] = Outcome(X + q * y, q, objective, X + q * p, st.cut, st.fills, int(st.beyond.sum()))
     return out
 
 

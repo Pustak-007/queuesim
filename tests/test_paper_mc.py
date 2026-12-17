@@ -42,6 +42,10 @@ def test_value_against_simulated_objective(small: Solution) -> None:
         assert mean <= value + 3 * se, name
         if name == "optimal":
             assert abs(mean - value) <= 3 * se + 0.05
+        # settlement: E[q_T Y] = E[q_T p_T], and the outcome adds the noise of a coin per path
+        diff = o.pnl - o.marked
+        assert abs(np.mean(diff)) <= 4 * np.std(diff, ddof=1) / np.sqrt(len(diff)) + 1e-12, name
+        assert np.std(diff) > 0.1 * np.std(o.q_T) or np.all(o.q_T == 0), name
     # a quoter that is too wide is worse by more than the noise: the check can tell policies apart
     gap = out["optimal"].objective - out["wide"].objective
     assert np.mean(gap) > 3 * np.std(gap, ddof=1) / np.sqrt(len(gap))
@@ -89,7 +93,7 @@ def test_var_and_es_conventions() -> None:
 
 def test_bootstrap_interval_covers_and_has_the_right_width() -> None:
     rng = np.random.default_rng(1)
-    o = mc.Outcome(rng.normal(3.0, 2.0, 10000), rng.normal(0, 1, 10000), np.zeros(1), 0, 0, 0)
+    o = mc.Outcome(rng.normal(3.0, 2.0, 10000), rng.normal(0, 1, 10000), np.zeros(1), np.zeros(1), 0, 0, 0)
     tab = mc.table(o, np.random.default_rng(2), resamples=300)
     assert tab["mean"]["se"] == pytest.approx(0.02, rel=0.05)
     assert tab["std"]["lo"] < 2.0 < tab["std"]["hi"]
