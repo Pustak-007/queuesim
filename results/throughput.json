@@ -14,26 +14,26 @@
  "cpp_market_data_only": {
   "messages": 10000001,
   "seconds_best_of_3": 0.614,
-  "events_per_second": 16295399
+  "events_per_second": 16288905
  },
  "cpp_with_cpp_quoting": {
   "messages": 14372428,
-  "seconds_best_of_3": 1.072,
-  "events_per_second": 9330761
+  "seconds_best_of_3": 1.077,
+  "events_per_second": 9283832
  },
  "cpp_with_python_quoting": {
   "events": 1000001,
   "messages": 1435108,
   "fills": 12765,
-  "seconds": 8.659,
-  "events_per_second": 115485,
+  "seconds": 8.663,
+  "events_per_second": 115435,
   "equal_to_cpp_quoting": true
  },
  "reference_with_python_quoting": {
   "events": 5001,
   "messages": 6509,
-  "seconds": 0.449,
-  "events_per_second": 11143,
+  "seconds": 0.452,
+  "events_per_second": 11057,
   "equal_to_cpp": true
  }
 }

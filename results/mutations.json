@@ -282,6 +282,30 @@
   "only_by_golden": false
  },
  {
+  "file": "quote.hpp",
+  "error": "C++ strategy: trade taken off the wrong side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quote.hpp",
+  "error": "C++ strategy: filled order still believed live",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quote.hpp",
+  "error": "C++ strategy: not post-only",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "generate.py",
+  "error": "Python strategy: trades ignored",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
   "file": "reference.py",
   "error": "reference: pessimistic never moves",
   "noticed": true,
@@ -362,7 +386,7 @@
  {
   "file": "period.py",
   "error": "test period open by default",
-  "noticed": false,
+  "noticed": true,
   "only_by_golden": false
  },
  {
@@ -386,19 +410,19 @@
  {
   "file": "generate.py",
   "error": "streams without jumps",
-  "noticed": false,
-  "only_by_golden": true
+  "noticed": true,
+  "only_by_golden": false
  },
  {
   "file": "generate.py",
   "error": "schedules never post-only",
-  "noticed": false,
-  "only_by_golden": true
+  "noticed": true,
+  "only_by_golden": false
  },
  {
   "file": "generate.py",
   "error": "schedules never cancel",
-  "noticed": false,
-  "only_by_golden": true
+  "noticed": true,
+  "only_by_golden": false
  }
 ]

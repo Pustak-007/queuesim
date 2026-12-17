@@ -35,11 +35,23 @@ evaluation rule committed before it is run.
   sides (it holds for fixed schedules without self-cross refusals; a built case shows it failing after one).
 - A C++ fuzz test under the undefined-behaviour sanitizer (and the address sanitizer on Linux), without
   exceptions, with sizes up to 10 million shares to reach the 128-bit fee arithmetic.
-- Golden replays: hashes of the messages of six fixed runs.
+- Golden replays: stored hashes of the messages of fixed runs (`tests/golden/golden.json`).
 - Planted errors (`bench/mutations.py`), each in a fresh copy, with a guard against testing the
   installed code by mistake.
 
 <!-- results: written by bench/report.py -->
+Measured on an Apple M3 with 8 GB, one core, other programs running (10,000,001 synthetic events, tick 0.01):
+
+| run | events per second |
+|---|---|
+| C++ venue, market data only | 16.3 million |
+| C++ venue with the C++ quoting strategy | 9.3 million |
+| C++ venue with the same strategy in Python | 115,435 |
+| Python reference with the Python strategy | 11,057 |
+
+The Python strategy gives the same 1,435,108 messages as the C++ one on the first 1,000,001 events, and the reference the same bytes as the C++ engine on the first 5,001.
+
+200 tests. Of 71 errors planted one at a time in the C++ engine, the reference, the shared rules, the data cut and the random generators, 71 make the tests fail; 0 more are caught only by the stored hashes of the golden replays; 0 get through.
 <!-- end of results -->
 
 ## Data
