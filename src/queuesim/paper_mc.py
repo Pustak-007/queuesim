@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
+from numpy.typing import NDArray
 
 from queuesim.hjb import Solution
 from queuesim.model import (
@@ -39,6 +40,16 @@ class Policy:
 
 
 @dataclass
+class _State:
+    X: Array
+    q: Array
+    run: Array  # the running penalty gamma sum q^2 varsigma^2 h
+    beyond: NDArray[np.bool_]
+    cut: int = 0
+    fills: int = 0
+
+
+@dataclass
 class Outcome:
     """Per-path results of one policy."""
 
@@ -50,7 +61,7 @@ class Outcome:
     beyond: int  # paths whose |q| ever exceeded Q (unbounded policies)
 
 
-def _interp_rows(sol: Solution, m: float, p: Array, cols: Array) -> Array:
+def _interp_rows(sol: Solution, m: float, p: Array, cols: NDArray[np.int64]) -> Array:
     """V(t, p, q[cols]) per path: linear in p on the uniform grid, linear in t between kept times."""
     lo_m = int(np.floor(m))
     hi_m = min(lo_m + 1, len(sol.t) - 1)
@@ -142,17 +153,16 @@ def simulate(
     fill_rngs = [np.random.default_rng(c) for c in children[2 : 2 + len(policies)]]
     h = par.T / n_steps
     p = np.full(n_paths, p0)
+    zeros = np.zeros(n_paths)
     state = [
-        {"X": np.zeros(n_paths), "q": np.zeros(n_paths), "run": np.zeros(n_paths), "cut": 0, "fills": 0,
-         "beyond": np.zeros(n_paths, dtype=bool)}
-        for _ in policies
-    ]  # fmt: skip
+        _State(zeros.copy(), zeros.copy(), zeros.copy(), np.zeros(n_paths, dtype=bool)) for _ in policies
+    ]
     for n in range(n_steps):
         t = n * h
         s = varsigma(par, t, p)
         for pol, st, rng in zip(policies, state, fill_rngs, strict=True):
-            q = st["q"]
-            st["run"] += par.gamma * q * q * s * s * h
+            q = st.q
+            st.run += par.gamma * q * q * s * s * h
             bid, ask = pol.quote(n, t, p, q)
             if np.any((bid < 0) | (bid > 1) | (ask < 0) | (ask > 1)):  # NaN (no quote) compares False
                 raise ValueError(f"{pol.name}: quote outside [0, 1]")
@@ -163,19 +173,19 @@ def simulate(
             if pol.bounded:
                 room_b = np.maximum((par.Q - q) / par.Delta, 0.0)
                 room_a = np.maximum((q + par.Q) / par.Delta, 0.0)
-                st["cut"] += int(np.sum(np.maximum(nb - room_b, 0) + np.maximum(na - room_a, 0)))
+                st.cut += int(np.sum(np.maximum(nb - room_b, 0) + np.maximum(na - room_a, 0)))
                 nb, na = np.minimum(nb, room_b), np.minimum(na, room_a)
-            st["fills"] += int(nb.sum() + na.sum())
-            st["X"] += par.Delta * (np.nan_to_num(ask) * na - np.nan_to_num(bid) * nb)
-            st["q"] = q + par.Delta * (nb - na)
-            st["beyond"] |= np.abs(st["q"]) > par.Q
+            st.fills += int(nb.sum() + na.sum())
+            st.X += par.Delta * (np.nan_to_num(ask) * na - np.nan_to_num(bid) * nb)
+            st.q = q + par.Delta * (nb - na)
+            st.beyond |= np.abs(st.q) > par.Q
         p = np.clip(p + s * np.sqrt(h) * prices.standard_normal(n_paths), par.p_min, par.p_max)
     y = (outcome.random(n_paths) < p).astype(np.float64)
     out = {}
     for pol, st in zip(policies, state, strict=True):
-        X, q = st["X"], st["q"]
-        objective = X + q * p - par.gamma_T * q * q * p * (1.0 - p) - st["run"]
-        out[pol.name] = Outcome(X + q * y, q, objective, st["cut"], st["fills"], int(st["beyond"].sum()))
+        X, q = st.X, st.q
+        objective = X + q * p - par.gamma_T * q * q * p * (1.0 - p) - st.run
+        out[pol.name] = Outcome(X + q * y, q, objective, st.cut, st.fills, int(st.beyond.sum()))
     return out
 
 
