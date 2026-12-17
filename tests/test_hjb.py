@@ -208,7 +208,7 @@ def test_latent_route_agrees_and_the_gap_shrinks() -> None:
 
 
 def test_quotes_between_inventory_levels(small: Solution) -> None:
-    """Off-grid q (Fig. 2 uses q = +-25 with Delta = 10): V linear in q, so z is the mean of its neighbours."""
+    """Off-grid q (Fig. 2 uses q = +-25, Delta = 10): V linear in q, so z is the mean of its neighbours."""
     p = np.array([0.2, 0.5])
     on_b, on_a = quotes_at(small, 0.0, p, exact=True)
     some_b, some_a = quotes_at(small, 0.0, p, exact=True, q=[-10.0, 0.0, 10.0])
