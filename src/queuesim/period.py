@@ -16,7 +16,7 @@ TEST_START = datetime(2026, 12, 18, 0, 0, tzinfo=UTC)
 TEST_RUN_FROM = datetime(2026, 12, 21, 0, 0, tzinfo=UTC)  # the other project's test may run from then
 
 
-class TestPeriodClosed(Exception):  # noqa: N818
+class TestPeriodClosed(Exception):
     __test__ = False  # not a test class for pytest
     """Raised instead of reading data that are not open yet."""
 

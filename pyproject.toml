@@ -38,3 +38,7 @@ disallow_untyped_defs = true
 [[tool.mypy.overrides]]
 module = ["queuesim._core"]
 ignore_missing_imports = true
+
+[tool.ruff.lint.per-file-ignores]
+"bench/mutations.py" = ["E501"]  # one planted error a line
+"bench/golden.py" = ["E501"]  # one case a line

@@ -259,7 +259,9 @@ class ReferenceEngine:
             self._orders = [o for o in self._orders if o.remaining > 0]
         elif kind == SETTLE:
             for o in self._orders:
-                part = self._send(time, origin, part, (CANCELED, o.id, o.remaining, WhyCanceled.SETTLED, 0, 0))
+                part = self._send(
+                    time, origin, part, (CANCELED, o.id, o.remaining, WhyCanceled.SETTLED, 0, 0)
+                )
             self._orders = []
             self.cash += self.position * size * ONE
             self.others_cash += self.others_position * size * ONE

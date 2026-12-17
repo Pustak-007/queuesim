@@ -17,13 +17,17 @@ class BuyWhenCheap:
         self.sent = False
 
     def __call__(self, engine, m) -> None:
-        if m[1] == MARKET and m[2] == LEVEL and m[3] == ASK and m[4] == 50 * CENT and m[5] > 0:
-            if not self.sent:
-                engine.place(1, BID, 50 * CENT, 10)
-                self.sent = True
+        cheap = m[1] == MARKET and m[2] == LEVEL and m[3] == ASK and m[4] == 50 * CENT and m[5] > 0
+        if cheap and not self.sent:
+            engine.place(1, BID, 50 * CENT, 10)
+            self.sent = True
 
 
-CHEAP_THEN_GONE = [(0, LEVEL, ASK, 50 * CENT, 10), (100, LEVEL, ASK, 50 * CENT, 0), (100, LEVEL, ASK, 70 * CENT, 10)]
+CHEAP_THEN_GONE = [
+    (0, LEVEL, ASK, 50 * CENT, 10),
+    (100, LEVEL, ASK, 50 * CENT, 0),
+    (100, LEVEL, ASK, 70 * CENT, 10),
+]
 
 
 @pytest.mark.parametrize(

@@ -114,3 +114,10 @@ own order was filled earlier in that run) changes the others' book or the queue 
 later order can then get less under the optimistic model; `tests/test_queue_order.py` builds such a case.
 A strategy that reacts to its fills sends different orders under different models, so for it no
 ordering of fills or profits follows; the models then give a range of outcomes, not bounds.
+
+## Cost
+
+The C++ engine keeps the others' book as one array per side indexed by price, so a level update costs
+O(1) unless the best level empties (then a scan to the next level). Own orders are a plain vector in
+arrival order: each market event costs time in proportion to the number of own resting orders, which
+suits a quoting strategy with a few orders and not one that leaves thousands behind.

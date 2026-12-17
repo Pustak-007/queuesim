@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from queuesim import _core
+from queuesim import _core  # type: ignore[attr-defined]
 from queuesim.spec import Config, check_events
 
 Message = tuple[int, int, int, int, int, int, int]
@@ -53,14 +53,18 @@ class Engine:
         self._core.cancel(order_id)
 
     def timer(self, at: int, timer_id: int) -> None:
-        if at < self.now:
-            raise ValueError("a timer in the past")
-        self._core.timer(at, timer_id)
+        self._core.timer(at, timer_id)  # the core refuses a time in the past (ValueError)
 
     def run(self) -> tuple[int, int]:
         """Runs to the end with a strategy that does nothing: (messages, FNV-1a hash of their bytes)."""
         n, h = self._core.run()
         return int(n), int(h)
+
+    def run_quoting(self, size: int, collect: bool = False) -> tuple[int, int, np.ndarray]:
+        """Runs to the end with the C++ twin of generate.QuoteAtTouch: (messages, FNV-1a hash, and
+        with `collect` the messages as an (n, 7) array)."""
+        n, h, messages = self._core.run_quoting(self.config.tick, size, collect)
+        return int(n), int(h), messages
 
     def orders(self) -> list[tuple[int, int, int, int, int]]:
         return [tuple(o) for o in self._core.orders()]  # type: ignore[misc]

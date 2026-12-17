@@ -62,9 +62,7 @@ def test_fee_is_rounded_up_to_a_step() -> None:
     assert taker_fee(0, p(50), 100) == 0
 
 
-@given(
-    st.integers(0, ONE), st.integers(1, ONE - 1), st.integers(1, 10**10), st.integers(0, ONE)
-)
+@given(st.integers(0, ONE), st.integers(1, ONE - 1), st.integers(1, 10**10), st.integers(0, ONE))
 def test_fee_formula(rate: int, price: int, size: int, rebate_rate: int) -> None:
     exact = Fraction(rate, ONE) * Fraction(price, ONE) * Fraction(ONE - price, ONE) * Fraction(size, 100)
     fee = taker_fee(rate, price, size)
@@ -225,41 +223,62 @@ def test_rebate_goes_to_the_maker(engine_class) -> None:
     fee = taker_fee(10_000, p(50), 100)
     assert reports(out, FILL) == [(1, p(50), 100, -fee // 4, 1)]
     cash, _, fees, rebates, others, _, venue = engine.account()
-    assert (cash, fees, rebates, others, venue) == (-p(50) * 100 + fee // 4, 0, fee // 4, p(50) * 100 - fee, fee - fee // 4)
+    assert (cash, fees, rebates, others, venue) == (
+        -p(50) * 100 + fee // 4,
+        0,
+        fee // 4,
+        p(50) * 100 - fee,
+        fee - fee // 4,
+    )
 
 
 # ---- bad input ----
 
 
-@pytest.mark.parametrize(
-    "events",
-    [
-        [(5, LEVEL, BID, p(50), 1), (4, LEVEL, BID, p(50), 2)],  # time goes back
-        [(0, SETTLE, 0, 0, 1), (1, LEVEL, BID, p(50), 1)],  # settlement not last
-        [(0, SETTLE, 0, 0, 2)],  # outcome
-        [(0, LEVEL, BID, p(50) + 1, 1)],  # off the tick
-        [(0, LEVEL, BID, ONE, 1)],
-        [(0, TRADE, BID, p(50), 0)],  # empty trade
-        [(0, LEVEL, BID, p(50), -1)],
-        [(0, LEVEL, 2, p(50), 1)],
-        [(0, 3, BID, p(50), 1)],
-    ],
-)
+BAD_EVENTS = [
+    [(5, LEVEL, BID, p(50), 1), (4, LEVEL, BID, p(50), 2)],  # time goes back
+    [(0, SETTLE, 0, 0, 1), (1, LEVEL, BID, p(50), 1)],  # settlement not last
+    [(0, SETTLE, 0, 0, 2)],  # outcome
+    [(0, LEVEL, BID, p(50) + 1, 1)],  # off the tick
+    [(0, LEVEL, BID, ONE, 1)],
+    [(0, TRADE, BID, p(50), 0)],  # empty trade
+    [(0, LEVEL, BID, p(50), -1)],
+    [(0, LEVEL, 2, p(50), 1)],
+    [(0, 3, BID, p(50), 1)],
+    [(0, LEVEL, BID, 0, 1)],
+    [(0, SETTLE, 1, 0, 1)],
+    [(0, SETTLE, 0, 5, 1)],
+]
+
+
+@pytest.mark.parametrize("events", BAD_EVENTS)
 def test_bad_events_are_refused(engine_class, events) -> None:
     with pytest.raises(ValueError):
         engine_class(Config(tick=CENT), events)
 
 
-def test_bad_events_are_refused_by_the_core_itself() -> None:
+@pytest.mark.parametrize("events", BAD_EVENTS)
+def test_bad_events_are_refused_by_the_core_itself(events) -> None:
+    """The wrapper checks in Python first; the core must refuse the same streams on its own."""
     import numpy as np
 
     from queuesim.engine import _core_config
 
     config = _core_config(Config(tick=CENT))
-    bad = np.array([[5, LEVEL, BID, p(50), 1], [4, LEVEL, BID, p(50), 2]], dtype=np.int64)
-    assert _core.first_bad_event(config, bad) == 1
+    array = np.array(events, dtype=np.int64)
+    assert _core.first_bad_event(config, array) == len(events) - 1 or events[0][1] == SETTLE
+    assert _core.first_bad_event(config, array) >= 0
     with pytest.raises(ValueError):
-        _core.Engine(config, bad)
+        _core.Engine(config, array)
+
+
+def test_good_events_pass_the_core() -> None:
+    import numpy as np
+
+    from queuesim.engine import _core_config
+
+    good = [(0, LEVEL, BID, p(1), 0), (0, TRADE, ASK, p(99), 1), (0, SETTLE, 0, 0, 0)]
+    assert _core.first_bad_event(_core_config(Config(tick=CENT)), np.array(good, dtype=np.int64)) == -1
 
 
 def test_ack_carries_the_order(engine_class) -> None:

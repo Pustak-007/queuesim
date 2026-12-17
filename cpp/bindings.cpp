@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "queuesim/engine.hpp"
+#include "queuesim/quote.hpp"
 
 namespace py = pybind11;
 using namespace queuesim;
@@ -93,6 +94,42 @@ PYBIND11_MODULE(_core, m) {
                  }
                  return py::make_tuple(n, h);
              })
+        .def(
+            "run_quoting",
+            [](Engine& e, std::int64_t tick, std::int64_t size, bool collect) {
+                // The C++ twin of generate.QuoteAtTouch drives the engine to the end. Returns
+                // (messages, FNV-1a hash) and, with `collect`, all messages as an (n, 7) array.
+                QuoteAtTouch strategy(tick, size);
+                std::vector<Message> kept;
+                Message msg{};
+                std::uint64_t h = 1469598103934665603ULL;
+                std::int64_t n = 0;
+                {
+                    py::gil_scoped_release release;
+                    while (e.next(msg)) {
+                        ++n;
+                        for (std::int64_t v : {msg.time, msg.kind, msg.f[0], msg.f[1], msg.f[2], msg.f[3], msg.f[4]}) {
+                            auto u = static_cast<std::uint64_t>(v);
+                            for (int i = 0; i < 8; ++i) {
+                                h ^= (u >> (8 * i)) & 0xffU;
+                                h *= 1099511628211ULL;
+                            }
+                        }
+                        if (collect) kept.push_back(msg);
+                        strategy.on(e, msg);
+                    }
+                }
+                py::array_t<std::int64_t> out({static_cast<py::ssize_t>(kept.size()), py::ssize_t{7}});
+                auto w = out.mutable_unchecked<2>();
+                for (py::ssize_t i = 0; i < static_cast<py::ssize_t>(kept.size()); ++i) {
+                    const Message& k = kept[static_cast<std::size_t>(i)];
+                    w(i, 0) = k.time;
+                    w(i, 1) = k.kind;
+                    for (py::ssize_t j = 0; j < 5; ++j) w(i, 2 + j) = k.f[static_cast<std::size_t>(j)];
+                }
+                return py::make_tuple(n, h, out);
+            },
+            py::arg("tick"), py::arg("size"), py::arg("collect") = false)
         .def_property_readonly("now", &Engine::now)
         .def_property_readonly("clock_went_back", &Engine::clock_went_back)
         .def("orders",

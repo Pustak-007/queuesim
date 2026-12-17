@@ -1,0 +1,80 @@
+{
+ "pessimistic, fixed orders": {
+  "messages": 2861,
+  "sha256": "4e53c9198af2a6e7270a2d19255095fe86bc79ff0ea77051924a30065aebbee0",
+  "account": [
+   -16200000,
+   0,
+   0,
+   0,
+   16200000,
+   0,
+   0
+  ]
+ },
+ "pro rata, fixed orders, latencies": {
+  "messages": 2880,
+  "sha256": "9c6acbcf3b4b6669e80dce6369e2449284f9cbecb4f579a0d7c53a5f93cace47",
+  "account": [
+   62930000,
+   0,
+   0,
+   0,
+   -62930000,
+   0,
+   0
+  ]
+ },
+ "optimistic, fixed orders, fees": {
+  "messages": 2898,
+  "sha256": "803808a5ba691da056c58d8f52de3c8c67431d3cf052199418dfa0644e2e60c2",
+  "account": [
+   181866250,
+   0,
+   662000,
+   1178250,
+   -186063000,
+   0,
+   4196750
+  ]
+ },
+ "pessimistic, reacting, fees and latencies": {
+  "messages": 3924,
+  "sha256": "b0e79cc6105d01dbbd35bfb9756c1713834df9678790206cac326ae247f6155f",
+  "account": [
+   83252000,
+   0,
+   14908000,
+   0,
+   -112866000,
+   0,
+   29614000
+  ]
+ },
+ "pro rata, reacting, tick 0.001": {
+  "messages": 3793,
+  "sha256": "1a64705460f9cca9347b1f26b8b3245d8760e72d553ae88fff22d80fdac03ce5",
+  "account": [
+   -1278005000,
+   0,
+   5319000,
+   0,
+   1258546000,
+   0,
+   19459000
+  ]
+ },
+ "optimistic, reacting, calm stream": {
+  "messages": 3651,
+  "sha256": "2338cdd8a0f9b67befee2dafe0217fab68ad85b0044cb0d7655109a4e8c47a93",
+  "account": [
+   1234960000,
+   0,
+   6541000,
+   701000,
+   -1241501000,
+   0,
+   6541000
+  ]
+ }
+}

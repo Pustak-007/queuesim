@@ -11,15 +11,18 @@ import random
 from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from queuesim.spec import (
     ASK,
     BID,
+    CANCEL_REJECT,
     CANCELED,
     FILL,
     LEVEL,
     MARKET,
     ONE,
+    REJECT,
     SETTLE,
     TIMER,
     TRADE,
@@ -134,7 +137,7 @@ def schedule(
     for _ in range(n):
         time = rng.randint(0, end + 5)
         if placed and rng.random() < 0.3:
-            actions.append(Action(time, "cancel", rng.choice(placed + [10_000])))
+            actions.append(Action(time, "cancel", rng.choice([*placed, 10000])))
             continue
         side = rng.choice((BID, ASK))
         # a price where the others were active shortly before
@@ -156,7 +159,7 @@ def schedule(
     return actions
 
 
-class EngineLike:  # the interface both engines share (for typing only)
+class EngineLike(Protocol):  # the interface both engines share
     now: int
 
     def next(self) -> Message | None: ...
@@ -203,6 +206,7 @@ class Reacting:
 
     seed: int
     tick: int = 10_000
+    cap: int = 20  # at most this many orders it believes live; a quoting strategy keeps few
     rng: random.Random = field(init=False)
     view: dict[tuple[int, int], int] = field(default_factory=dict)
     live: set[int] = field(default_factory=set)
@@ -227,11 +231,13 @@ class Reacting:
                     self.view[(passive, price)] = left
                 else:
                     self.view.pop((passive, price), None)
-        elif kind == FILL or kind == CANCELED:
-            if kind == CANCELED or self.rng.random() < 0.5:
-                self.live.discard(m[2])
+        elif (kind in (FILL, CANCELED)) and (kind == CANCELED or self.rng.random() < 0.5):
+            self.live.discard(m[2])
         r = self.rng.random()
-        if r < 0.25:
+        if r < 0.25 and len(self.live) >= self.cap:
+            engine.cancel(min(self.live))
+            self.live.discard(min(self.live))
+        elif r < 0.25:
             side = self.rng.choice((BID, ASK))
             prices = [p for (s, p) in self.view if s == side]
             if not prices:
@@ -261,3 +267,69 @@ def run_reacting(
             watch(engine, m)
         strategy(engine, m)
     return out
+
+
+def digest(messages: list[Message]) -> str:
+    """sha256 of the messages as little-endian 64-bit integers: "same seed, same bytes"."""
+    import hashlib
+    import struct
+
+    h = hashlib.sha256()
+    for m in messages:
+        h.update(struct.pack("<7q", *m))
+    return h.hexdigest()
+
+
+@dataclass
+class QuoteAtTouch:
+    """Twin of the C++ strategy in cpp/include/queuesim/quote.hpp, line for line: one post-only order
+    a side at the best price of its own view, moved by cancel and replace when that price changes.
+    It acts only on market data (so refusals cannot make it loop) and stops at settlement."""
+
+    size: int = 10
+    view: dict[tuple[int, int], int] = field(default_factory=dict)
+    live: dict[int, list[int]] = field(default_factory=dict)  # side -> [id, price, remaining, cancelling]
+    next_id: int = 1
+    done: bool = False
+
+    def _best(self, side: int) -> int:
+        prices = [p for (s, p), size in self.view.items() if s == side and size > 0]
+        if not prices:
+            return 0
+        return max(prices) if side == BID else min(prices)
+
+    def __call__(self, engine: EngineLike, m: Message) -> None:
+        kind = m[1]
+        if kind == MARKET:
+            what, side, price, size = m[2], m[3], m[4], m[5]
+            if what == SETTLE:
+                self.done = True
+            elif what == LEVEL:
+                self.view[(side, price)] = size
+            else:
+                passive = BID if side == ASK else ASK
+                self.view[(passive, price)] = max(0, self.view.get((passive, price), 0) - size)
+        elif kind in (FILL, CANCELED, REJECT, CANCEL_REJECT):
+            for side, o in list(self.live.items()):
+                if o[0] != m[2]:
+                    continue
+                if kind == FILL:
+                    o[2] -= m[4]
+                    if o[2] == 0:
+                        del self.live[side]
+                elif kind != CANCEL_REJECT:
+                    del self.live[side]
+        if kind != MARKET or self.done:
+            return
+        for side in (BID, ASK):
+            target = self._best(side)
+            if target == 0:
+                continue
+            mine = self.live.get(side)
+            if mine is None:
+                engine.place(self.next_id, side, target, self.size, True)
+                self.live[side] = [self.next_id, target, self.size, 0]
+                self.next_id += 1
+            elif mine[1] != target and not mine[3]:
+                engine.cancel(mine[0])
+                mine[3] = 1
