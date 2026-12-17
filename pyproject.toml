@@ -8,10 +8,11 @@ version = "0.1.0"
 description = "Queue-aware event-driven backtester for prediction-market contracts"
 requires-python = ">=3.12"
 authors = [{ name = "Pustak Poudel" }]
-dependencies = ["numpy>=2"]
+dependencies = ["numpy>=2", "scipy>=1.13"]
 
 [project.optional-dependencies]
 dev = ["hypothesis>=6", "mypy>=1.10", "pytest>=8", "ruff>=0.9"]
+figures = ["matplotlib>=3.8"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
@@ -36,7 +37,7 @@ mypy_path = "src"
 disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["queuesim._core"]
+module = ["queuesim._core", "scipy.*", "matplotlib.*"]
 ignore_missing_imports = true
 
 [tool.ruff.lint.per-file-ignores]
