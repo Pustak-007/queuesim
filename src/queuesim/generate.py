@@ -30,9 +30,16 @@ Message = tuple[int, int, int, int, int, int, int]
 
 
 def market(
-    rng: random.Random, n: int, tick: int = 10_000, width: int = 4, settle: bool = True
+    rng: random.Random,
+    n: int,
+    tick: int = 10_000,
+    width: int = 4,
+    settle: bool = True,
+    calm: bool = False,
 ) -> list[Event]:
     """`n` market events on a book of `width` levels a side around a middle that wanders.
+
+    `calm` streams trade less and in smaller sizes, so that queues build up and cancels in them matter.
 
     Sometimes the middle jumps, and then the new levels cross the old ones (the newer message wins).
     Times advance in small random steps, often by zero, so that ties between events and arrivals occur.
@@ -53,11 +60,12 @@ def market(
         bids = [p for (s, p) in depth if s == BID]
         asks = [p for (s, p) in depth if s == ASK]
         r = rng.random()
-        if r < 0.30 and (bids or asks):  # a trade at the best level of a side
+        if r < (0.12 if calm else 0.30) and (bids or asks):  # a trade at the best level of a side
             side = rng.choice([s for s, ps in ((ASK, bids), (BID, asks)) if ps])  # aggressor
             price = max(bids) if side == ASK else min(asks)
             passive = BID if side == ASK else ASK
-            size = rng.randint(1, max(1, depth[(passive, price)] + rng.choice((0, 0, 5))))
+            most = depth[(passive, price)] // 3 if calm else depth[(passive, price)] + rng.choice((0, 0, 5))
+            size = rng.randint(1, max(1, most))
             events.append((time, TRADE, side, price, size))
             left = depth[(passive, price)] - size
             if left > 0:
