@@ -205,3 +205,20 @@ def test_latent_route_agrees_and_the_gap_shrinks() -> None:
         gaps.append((float(np.max(np.abs(v1 - v2))), float(np.nanmax(np.abs(np.r_[b1 - b2, a1 - a2])))))
     assert gaps[-1][0] < 2e-3 and gaps[-1][1] < 2e-4, gaps
     assert gaps[0][0] > gaps[1][0] > gaps[2][0], gaps
+
+
+def test_quotes_between_inventory_levels(small: Solution) -> None:
+    """Off-grid q (Fig. 2 uses q = +-25 with Delta = 10): V linear in q, so z is the mean of its neighbours."""
+    p = np.array([0.2, 0.5])
+    on_b, on_a = quotes_at(small, 0.0, p, exact=True)
+    some_b, some_a = quotes_at(small, 0.0, p, exact=True, q=[-10.0, 0.0, 10.0])
+    np.testing.assert_array_equal(some_b, on_b[:, 2:5])
+    np.testing.assert_array_equal(some_a, on_a[:, 2:5])
+    from queuesim.hjb import values_at
+
+    V = values_at(small, 0.0, p)
+    mid_b, _ = quotes_at(small, 0.0, p, exact=True, q=[5.0])
+    z = 0.5 * ((V[:, 3] - V[:, 4]) + (V[:, 4] - V[:, 5])) / SMALL.Delta
+    np.testing.assert_allclose(mid_b[:, 0], M.best_bid(SMALL, 0.0, p, z), atol=1e-14)
+    top_b, top_a = quotes_at(small, 0.0, p, q=[float(SMALL.Q) - 5.0])
+    assert np.all(np.isnan(top_b)) and not np.any(np.isnan(top_a))

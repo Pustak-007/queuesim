@@ -33,13 +33,11 @@ WORKERS = 3
 
 def qoi(sol: Solution, exact: bool = False) -> dict[str, object]:
     """The quantities of interest of the rule, in a fixed order (NaN where the run diverged)."""
-    q = list(sol.q)
-    col = {v: q.index(v) for v in q}
-    spreads = [spread_and_skew(sol, t, np.array(FIG1_P), exact)[0][:, col[0]] for t in TIMES]
-    skew0 = spread_and_skew(sol, 0.0, np.array(FIG2_P), exact)[1][:, [col[v] for v in FIG2_Q]]
-    skew_mid = [spread_and_skew(sol, t, np.array([0.5]), exact)[1][0, [col[v] for v in FIG3_Q]] for t in TIMES]
+    spreads = [spread_and_skew(sol, t, np.array(FIG1_P), exact, [0])[0][:, 0] for t in TIMES]
+    skew0 = spread_and_skew(sol, 0.0, np.array(FIG2_P), exact, FIG2_Q)[1]
+    skew_mid = [spread_and_skew(sol, t, np.array([0.5]), exact, FIG3_Q)[1][0] for t in TIMES]
     quotes = np.concatenate([np.ravel(spreads), np.ravel(skew0), np.ravel(skew_mid)])
-    value = float(values_at(sol, 0.0, np.array([0.5]))[0, col[0]])
+    value = float(values_at(sol, 0.0, np.array([0.5]))[0, list(sol.q).index(0)])
     return {"quotes": [float(x) for x in quotes], "value": value}
 
 
@@ -97,9 +95,10 @@ def main(out: Path) -> None:
         finest = by_m[10**6]
         chosen_m = next(m for m in sorted(by_m) if gap(by_m[m], finest)[0] <= GRID_TOL)  # type: ignore[arg-type]
         fine_t, fine_p = LEVELS[-1]
-        in_t = list(pool.map(run, [("p", n, fine_p, 10**5) for n, _ in LEVELS[:-1]])) + [joint[-1]]
-        in_p = list(pool.map(run, [("p", fine_t, n, 10**5) for _, n in LEVELS[:-1]])) + [joint[-1]]
-        latent = list(pool.map(run, [("x", n_t_, 4 * n_p_, None) for n_t_, n_p_ in LEVELS[2 : max(level, 3) + 1]]))
+        in_t = [*pool.map(run, [("p", n, fine_p, 10**5) for n, _ in LEVELS[:-1]]), joint[-1]]
+        in_p = [*pool.map(run, [("p", fine_t, n, 10**5) for _, n in LEVELS[:-1]]), joint[-1]]
+        compared = LEVELS[2 : max(level, 3) + 1]
+        latent = list(pool.map(run, [("x", a, 4 * b, None) for a, b in compared]))
     pairs = {
         f"{r['n_t']}": dict(zip(("quotes", "value"), gap(r, joint[LEVELS.index((r["n_t"], r["n_space"] // 4))]), strict=True))  # type: ignore[arg-type,operator]
         for r in latent

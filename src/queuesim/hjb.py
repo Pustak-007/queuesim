@@ -249,22 +249,47 @@ def values_at(sol: Solution, t: float, p: Array) -> Array:
     return out
 
 
-def quotes_at(sol: Solution, t: float, p: Array, exact: bool = False) -> tuple[Array, Array]:
-    """Optimal bid and ask at (t, p, every q), NaN where that side is not quoted (q = +-Q).
+def _in_q(sol: Solution, V: Array, q: float) -> Array:
+    """V(., q) by linear interpolation between inventory levels (section 4.2: trilinear in (t, p, q))."""
+    x = (q + sol.params.Q) / sol.params.Delta
+    i = min(int(np.floor(x)), len(sol.q) - 2)
+    w = x - i
+    return (1.0 - w) * V[:, i] + w * V[:, i + 1]
 
-    As in section 4.2: V interpolated, then the solver's own maximisation (its quote grid), or the
-    exact maximiser if `exact`.
+
+def quotes_at(
+    sol: Solution, t: float, p: Array, exact: bool = False, q: Sequence[float] | None = None
+) -> tuple[Array, Array]:
+    """Optimal bid and ask at (t, p, q), shape (len(p), len(q)); NaN where a side is not quoted.
+
+    As in section 4.2: V interpolated in (t, p, q), then the solver's own maximisation (its quote
+    grid), or the exact maximiser if `exact`. q defaults to the inventory grid; a bid needs
+    q + Delta <= Q and an ask q - Delta >= -Q.
     """
+    par = sol.params
     p = np.atleast_1d(np.asarray(p, dtype=np.float64))
     V = values_at(sol, t, p)
-    _, _, pib, pia, _, _ = hamiltonians(sol.params, t, p, V, None if exact else sol.quotes, None)
-    return pib, pia
+    grid = None if exact else sol.quotes
+    levels = list(sol.q) if q is None else list(q)
+    bid = np.full((len(p), len(levels)), np.nan)
+    ask = np.full((len(p), len(levels)), np.nan)
+    for c, level in enumerate(levels):
+        here = _in_q(sol, V, level)
+        if level + par.Delta <= par.Q + 1e-9:
+            zb = (here - _in_q(sol, V, level + par.Delta)) / par.Delta
+            bid[:, c] = hamiltonian_bid(par, t, p, zb, grid)[1]
+        if level - par.Delta >= -par.Q - 1e-9:
+            za = (here - _in_q(sol, V, level - par.Delta)) / par.Delta
+            ask[:, c] = hamiltonian_ask(par, t, p, za, grid)[1]
+    return bid, ask
 
 
-def spread_and_skew(sol: Solution, t: float, p: Array, exact: bool = False) -> tuple[Array, Array]:
+def spread_and_skew(
+    sol: Solution, t: float, p: Array, exact: bool = False, q: Sequence[float] | None = None
+) -> tuple[Array, Array]:
     """Spread pi^a - pi^b and skew (pi^a + pi^b)/2 - p, shape (len(p), len(q)); NaN at q = +-Q."""
     p = np.atleast_1d(np.asarray(p, dtype=np.float64))
-    pib, pia = quotes_at(sol, t, p, exact)
+    pib, pia = quotes_at(sol, t, p, exact, q)
     return pia - pib, 0.5 * (pia + pib) - p[:, None]
 
 
