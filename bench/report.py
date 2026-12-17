@@ -43,7 +43,7 @@ def block() -> str:
         f" bytes as the C++ engine on the first {speed['reference_with_python_quoting']['events']:,}.",
         "",
         f"{tests} tests. Of {len(planted)} errors planted one at a time in the C++ engine, the reference, the"
-        f" shared rules, the data cut and the random generators, {noticed} make the tests fail;"
+        f" shared rules, the data cut, the random generators and the benchmark strategy, {noticed} make the tests fail;"
         f" {golden} more are caught only by the stored hashes of the golden replays"
         + (f" ({', '.join(r['error'] for r in by_golden)})" if by_golden else "")
         + f"; {len(missed)} get through"
