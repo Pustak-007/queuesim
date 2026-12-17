@@ -109,14 +109,19 @@ def optimal(sol: Solution, steps_per_slot: int = 1, quotes: int | str | None = "
     return Policy("optimal", quote, bounded=True)
 
 
-def myopic(par: Params, quotes: int | None) -> Policy:
-    """The maximisers at z = 0 (instantaneous expected mark-to-market profit), no inventory bound."""
+def myopic(par: Params, quotes: int | None, bounded: bool = False) -> Policy:
+    """The maximisers at z = 0 (instantaneous expected mark-to-market profit); by default without
+    the inventory bound (footnote 4), with `bounded` withdrawn at |q| = Q like the other policies."""
 
     def quote(n: int, t: float, p: Array, q: Array) -> tuple[Array, Array]:
         zero = np.zeros_like(p)
-        return hamiltonian_bid(par, t, p, zero, quotes)[1], hamiltonian_ask(par, t, p, zero, quotes)[1]
+        bid = hamiltonian_bid(par, t, p, zero, quotes)[1]
+        ask = hamiltonian_ask(par, t, p, zero, quotes)[1]
+        if bounded:
+            bid, ask = np.where(q >= par.Q, np.nan, bid), np.where(q <= -par.Q, np.nan, ask)
+        return bid, ask
 
-    return Policy("myopic", quote, bounded=False)
+    return Policy("myopic", quote, bounded=bounded)
 
 
 def avellaneda_stoikov(par: Params) -> Policy:

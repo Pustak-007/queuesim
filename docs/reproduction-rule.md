@@ -164,4 +164,14 @@ the count of Table 2 variants, the cut fills, and the planted-error table.
 
 ## Changes
 
-(none)
+- 2026-12-18 (session 012), after the first full run of `bench/reproduce_paper.py` (its Table 2 numbers
+  were seen):
+  1. Figure 4: for `gamma_T = 2e-3` the fixed-point iteration of section 4.2 diverges in its first step
+     at the chosen `N_t = 2000` (near settlement, at `q = +-Q`, the terminal penalty makes the quotes so
+     aggressive that `h Lambda` is too large for a contraction). The four pairs of Figure 4 are therefore
+     solved at the smallest `N_t = 2000 * 2^j` at which all four converge (same `N_p` and `M`), and F4a-c
+     are judged there. The divergence is reported. Table 1 and its Monte Carlo are unaffected.
+  2. One diagnostic Table 2 variant, (c): the myopic quotes withdrawn at `|q| = Q`. Reason: footnote 4
+     says the unbounded benchmark exceeds the bound "only very rarely", but in the primary run 2,665 of
+     10,000 myopic paths did, and the myopic row's risk numbers are far from the paper's. This variant is
+     post hoc, counted, and does not replace the primary result.

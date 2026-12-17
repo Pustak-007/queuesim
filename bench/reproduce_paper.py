@@ -35,7 +35,12 @@ FIG2_P = [0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98]
 FIG2_Q = [-50, -25, 0, 25, 50]
 QOI_T = [0.0, 0.25, 0.5, 0.75, 0.9, 1.0]
 HEAT_Q = [float(x) for x in range(-90, 91, 5)]
-RISK = {"low_low": (1e-3, 2e-4), "low_high": (1e-3, 2e-3), "high_low": (1e-2, 2e-4), "high_high": (1e-2, 2e-3)}
+RISK = {
+    "low_low": (1e-3, 2e-4),
+    "low_high": (1e-3, 2e-3),
+    "high_low": (1e-2, 2e-4),
+    "high_high": (1e-2, 2e-3),
+}
 INK, MUTED, GRID = "#191919", "#6b6b6b", "#e7e7e7"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 DIVERGING = LinearSegmentedColormap.from_list("bgr", ["#0e3d7e", "#519ced", "#efefef", "#f08b8c", "#a11d1f"])
@@ -102,7 +107,12 @@ def statements(sol: Solution, risk: dict[str, Solution], tol_quote: float) -> di
     for qv in (-50.0, 50.0):
         col = np.abs(hm[:, HEAT_Q.index(qv)])
         k = int(np.argmin(col))
-        f3c[str(qv)] = {"argmin_t": float(ts[k]), "min": float(col[k]), "t0": float(col[0]), "t1": float(col[-1])}
+        f3c[str(qv)] = {
+            "argmin_t": float(ts[k]),
+            "min": float(col[k]),
+            "t0": float(col[0]),
+            "t1": float(col[-1]),
+        }
     out["F3c"] = {"holds": all(0 < v["argmin_t"] < 1 for v in f3c.values()), "by_q": f3c}  # type: ignore[operator]
     near_end = 0.95
     q50 = [50.0]
@@ -223,7 +233,9 @@ def judge(ours: dict[str, dict[str, float]], theirs: dict[str, float]) -> dict[s
     return out
 
 
-def paired(a: mc.Outcome, b: mc.Outcome, rng: np.random.Generator, resamples: int = 2000) -> dict[str, object]:
+def paired(
+    a: mc.Outcome, b: mc.Outcome, rng: np.random.Generator, resamples: int = 2000
+) -> dict[str, object]:
     """Differences a - b of each statistic on the same paths, with 95% bootstrap intervals."""
     point = {k: mc.statistics(a.pnl, a.q_T)[k] - mc.statistics(b.pnl, b.q_T)[k] for k in PAPER["optimal"]}
     n = len(a.pnl)
@@ -237,9 +249,11 @@ def paired(a: mc.Outcome, b: mc.Outcome, rng: np.random.Generator, resamples: in
             for k in point}  # fmt: skip
 
 
-def monte_carlo(sol: Solution, par: Params, n_paths: int, factor: int, exact: bool) -> dict[str, object]:
+def monte_carlo(
+    sol: Solution, par: Params, n_paths: int, factor: int, exact: bool, bounded_myopic: bool = False
+) -> dict[str, object]:
     grid = None if exact else sol.quotes
-    policies = [mc.myopic(par, grid), mc.optimal(sol, factor, None if exact else "solution"),
+    policies = [mc.myopic(par, grid, bounded_myopic), mc.optimal(sol, factor, None if exact else "solution"),
                 mc.avellaneda_stoikov(par)]  # fmt: skip
     start = time.perf_counter()
     sims = mc.simulate(par, policies, n_paths, factor * (len(sol.t) - 1))
@@ -254,7 +268,7 @@ def monte_carlo(sol: Solution, par: Params, n_paths: int, factor: int, exact: bo
         ok = mean <= value + 3 * se and (name != "optimal" or abs(mean - value) <= 3 * se + 0.05)
         objective[name] = {"mean": mean, "se": se, "check": bool(ok)}
     return {
-        "seconds": seconds, "steps": factor * (len(sol.t) - 1), "exact_quotes": exact,
+        "seconds": seconds, "steps": factor * (len(sol.t) - 1), "exact_quotes": exact, "bounded_myopic": bounded_myopic,
         "tables": tables, "judged": {k: judge(tables[k], PAPER[k]) for k in PAPER},
         "paired_optimal_minus_myopic": paired(sims["optimal"], sims["myopic"], rng),
         "paired_as_minus_optimal": paired(sims["avellaneda_stoikov"], sims["optimal"], rng),
@@ -278,17 +292,34 @@ def main(study: Path, out: Path, folder: Path, dry: bool = False) -> None:
         par, n_t, n_p, quotes, n_paths = Params(A0=20.0, A1=30.0), 200, 50, 1000, 300
     sol = solve(par, n_t, n_p, quotes=quotes)
     print(f"Table 1 solved in {sol.seconds:.0f} s", flush=True)
-    risk = {}
-    keep = sorted(set(range(0, n_t + 1, max(1, n_t // 400))) | set(keep_for(n_t, [*QOI_T, 0.95])))
-    for key, (g, gt) in RISK.items():
-        risk[key] = solve(par.with_(gamma=g, gamma_T=gt), n_t, n_p, quotes=quotes, keep=keep)
-        print(key, f"{risk[key].seconds:.0f} s", flush=True)
+    # Figure 4 at the smallest N_t = n_t 2^j at which all four pairs converge (rule, Changes 1)
+    tried: list[dict[str, object]] = []
+    for j in range(4):
+        n_risk = n_t * 2**j
+        keep = sorted(
+            set(range(0, n_risk + 1, max(1, n_risk // 400))) | set(keep_for(n_risk, [*QOI_T, 0.95]))
+        )
+        risk = {}
+        for key, (g, gt) in RISK.items():
+            risk[key] = solve(par.with_(gamma=g, gamma_T=gt), n_risk, n_p, quotes=quotes, keep=keep)
+            print(
+                key,
+                n_risk,
+                f"{risk[key].seconds:.0f} s",
+                "diverged" if risk[key].diverged else "",
+                flush=True,
+            )
+        tried.append({"n_t": n_risk, "diverged": {k: s.diverged for k, s in risk.items()},
+                      "seconds": {k: s.seconds for k, s in risk.items()}})  # fmt: skip
+        if not any(s.diverged for s in risk.values()):
+            break
     checks = statements(sol, risk, tol_quote)
     runs = {"primary": monte_carlo(sol, par, n_paths, 1, False)}
     print("primary Monte Carlo done", flush=True)
     figures(sol, risk, runs["primary"]["_sims"], folder)  # type: ignore[arg-type]
     runs["variant_a_exact_quotes"] = monte_carlo(sol, par, n_paths, 1, True)
     runs["variant_b_half_step"] = monte_carlo(sol, par, n_paths, 2, False)
+    runs["variant_c_bounded_myopic"] = monte_carlo(sol, par, n_paths, 1, False, bounded_myopic=True)
     for r in runs.values():
         r.pop("_sims")
     result = {
@@ -299,6 +330,7 @@ def main(study: Path, out: Path, folder: Path, dry: bool = False) -> None:
                    "diverged": sol.diverged,
                    "risk": {k: {"at_limit": s.at_limit, "diverged": s.diverged, "iterations_max": max(s.iterations)}
                             for k, s in risk.items()}},
+        "figure4_solves": tried,
         "statements": checks,
         "statements_holding": sum(bool(v["holds"]) for v in checks.values()),
         "monte_carlo": runs,
