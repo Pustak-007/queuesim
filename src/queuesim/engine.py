@@ -32,9 +32,13 @@ class Engine:
     orders(), depth() and account() are there for tests; a strategy must work from its messages.
     """
 
-    def __init__(self, config: Config, events: Sequence[Sequence[int]] | np.ndarray) -> None:
+    def __init__(
+        self, config: Config, events: Sequence[Sequence[int]] | np.ndarray, readable_errors: bool = True
+    ) -> None:
+        """The core checks the events itself (and refuses bad ones); the Python check before it only
+        gives readable errors, at a cost that matters when thousands of short engines are made."""
         array = as_array(events)
-        if len(array) < 100_000:
+        if readable_errors and len(array) < 100_000:
             check_events(config, array.tolist())  # the same checks, with readable errors
         self.config = config
         self._core = _core.Engine(_core_config(config), array)

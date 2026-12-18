@@ -46,3 +46,4 @@ ignore_missing_imports = true
 "bench/report.py" = ["E501"]  # one README line a line
 "bench/hjb_study.py" = ["E501"]  # one record field a line
 "bench/reproduce_paper.py" = ["E501"]  # one record field a line
+"bench/synthetic_study.py" = ["E501"]  # one record field a line

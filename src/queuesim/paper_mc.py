@@ -45,6 +45,7 @@ class _State:
     q: Array
     run: Array  # the running penalty gamma sum q^2 varsigma^2 h
     beyond: NDArray[np.bool_]
+    per_path: Array  # fills of each path
     cut: int = 0
     fills: int = 0
 
@@ -62,6 +63,7 @@ class Outcome:
     cut: int  # fills cut at the inventory bound
     fills: int
     beyond: int  # paths whose |q| ever exceeded Q (unbounded policies)
+    fills_per_path: Array | None = None
 
 
 def _interp_rows(sol: Solution, m: float, p: Array, cols: NDArray[np.int64]) -> Array:
@@ -163,7 +165,8 @@ def simulate(
     p = np.full(n_paths, p0)
     zeros = np.zeros(n_paths)
     state = [
-        _State(zeros.copy(), zeros.copy(), zeros.copy(), np.zeros(n_paths, dtype=bool)) for _ in policies
+        _State(zeros.copy(), zeros.copy(), zeros.copy(), np.zeros(n_paths, dtype=bool), zeros.copy())
+        for _ in policies
     ]
     for n in range(n_steps):
         t = n * h
@@ -184,6 +187,7 @@ def simulate(
                 st.cut += int(np.sum(np.maximum(nb - room_b, 0) + np.maximum(na - room_a, 0)))
                 nb, na = np.minimum(nb, room_b), np.minimum(na, room_a)
             st.fills += int(nb.sum() + na.sum())
+            st.per_path += nb + na
             st.X += par.Delta * (np.nan_to_num(ask) * na - np.nan_to_num(bid) * nb)
             st.q = q + par.Delta * (nb - na)
             st.beyond |= np.abs(st.q) > par.Q
@@ -194,7 +198,9 @@ def simulate(
         X, q = st.X, st.q
         objective = X + q * p - par.gamma_T * q * q * p * (1.0 - p) - st.run
         marked = X + q * p
-        out[pol.name] = Outcome(X + q * y, q, objective, marked, p, y, st.cut, st.fills, int(st.beyond.sum()))
+        out[pol.name] = Outcome(
+            X + q * y, q, objective, marked, p, y, st.cut, st.fills, int(st.beyond.sum()), st.per_path
+        )
     return out
 
 

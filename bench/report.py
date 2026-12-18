@@ -14,14 +14,21 @@ START, END = "<!-- results: written by bench/report.py -->", "<!-- end of result
 START2, END2 = "<!-- reproduction: written by bench/report.py -->", "<!-- end of reproduction -->"
 NAMES = {"mean": "mean PnL", "std": "std PnL", "abs_q": "mean abs q_T", "var5": "VaR 5%", "es5": "ES 5%"}
 WHAT = {
-    "F1a": "spread falls from t = 0 to t = 0.8", "F1b": "spread widens near settlement at p = 1/2",
-    "F1c": "spread grows towards p = 1/2", "F1d": "spreads inside the paper's axis [0.0400, 0.0575]",
-    "F2a": "skew > 0 below 1/2, < 0 above, at q = 0", "F2b": "skew falls with q",
+    "F1a": "spread falls from t = 0 to t = 0.8",
+    "F1b": "spread widens near settlement at p = 1/2",
+    "F1c": "spread grows towards p = 1/2",
+    "F1d": "spreads inside the paper's axis [0.0400, 0.0575]",
+    "F2a": "skew > 0 below 1/2, < 0 above, at q = 0",
+    "F2b": "skew falls with q",
     "F2c": "curves meet near the boundaries (range at p = 0.02, 0.98 below a tenth of that at 1/2)",
-    "F2d": "skew inside [-0.015, 0.015]", "F2e": "abs skew at q = 0 grows towards the boundary",
-    "F3a": "skew zero at q = 0 and falling in q", "F3b": "abs skew within the colour scale 0.03",
-    "F3c": "abs skew at q = 50 has its minimum inside (0, 1)", "F4a": "Fig. 4 monotone, zero at q = 0, within 0.05",
-    "F4b": "gamma acts mostly early", "F4c": "gamma_T acts mostly late, and also at t = 0",
+    "F2d": "skew inside [-0.015, 0.015]",
+    "F2e": "abs skew at q = 0 grows towards the boundary",
+    "F3a": "skew zero at q = 0 and falling in q",
+    "F3b": "abs skew within the colour scale 0.03",
+    "F3c": "abs skew at q = 50 has its minimum inside (0, 1)",
+    "F4a": "Fig. 4 monotone, zero at q = 0, within 0.05",
+    "F4b": "gamma acts mostly early",
+    "F4c": "gamma_T acts mostly late, and also at t = 0",
 }
 
 
@@ -109,14 +116,28 @@ def reproduction() -> str:
         "|---|" + "---|" * len(NAMES),
     ]
     for policy, label in (("myopic", "baseline, paper"), ("optimal", "optimal, paper")):
-        lines.append(f"| {label} | " + " | ".join(f"{prim['judged'][policy][k]['paper']:.2f}" for k in NAMES) + " |")
-        cells = [f"{v['ours']:.2f} ({v['se']:.2f}) {'yes' if v['reproduced'] else 'no'}" for v in (prim["judged"][policy][k] for k in NAMES)]
+        lines.append(
+            f"| {label} | " + " | ".join(f"{prim['judged'][policy][k]['paper']:.2f}" for k in NAMES) + " |"
+        )
+        cells = [
+            f"{v['ours']:.2f} ({v['se']:.2f}) {'yes' if v['reproduced'] else 'no'}"
+            for v in (prim["judged"][policy][k] for k in NAMES)
+        ]
         lines.append(f"| {label.split(',')[0]}, ours | " + " | ".join(cells) + " |")
     c = runs["variant_c_bounded_myopic"]["judged"]["myopic"]
-    lines.append("| baseline withdrawn at the bound, ours (post hoc) | " + " | ".join(
-        f"{c[k]['ours']:.2f} ({c[k]['se']:.2f}) {'yes' if c[k]['reproduced'] else 'no'}" for k in NAMES) + " |")
+    lines.append(
+        "| baseline withdrawn at the bound, ours (post hoc) | "
+        + " | ".join(
+            f"{c[k]['ours']:.2f} ({c[k]['se']:.2f}) {'yes' if c[k]['reproduced'] else 'no'}" for k in NAMES
+        )
+        + " |"
+    )
     a = prim["tables"]["avellaneda_stoikov"]
-    lines.append("| Avellaneda-Stoikov, ours | " + " | ".join(f"{a[k]['value']:.2f} ({a[k]['se']:.2f})" for k in NAMES) + " |")
+    lines.append(
+        "| Avellaneda-Stoikov, ours | "
+        + " | ".join(f"{a[k]['value']:.2f} ({a[k]['se']:.2f})" for k in NAMES)
+        + " |"
+    )
     d = prim["paired_optimal_minus_myopic"]
     n_rep = rep["reproduced_primary"]
     held = [k for k, v in rep["statements"].items() if v["holds"]]
@@ -137,7 +158,8 @@ def reproduction() -> str:
         f" {obj['myopic']['mean']:.2f}, of Avellaneda-Stoikov {obj['avellaneda_stoikov']['mean']:.2f}.",
         "",
         f"Figures: {len(held)} of {len(rep['statements'])} statements of the rule hold. Fail: "
-        + "; ".join(f"{k} ({WHAT[k]}{detail(rep['statements'], k)})" for k in failed) + ".",
+        + "; ".join(f"{k} ({WHAT[k]}{detail(rep['statements'], k)})" for k in failed)
+        + ".",
         END2,
     ]
     return "\n".join(lines)
