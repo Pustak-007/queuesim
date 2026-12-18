@@ -13,7 +13,9 @@ back; it goes out at once and is counted as late.
 
 **Time.** Changes and trades carry the venue's millisecond. Snapshots and losses have no usable venue
 time (a first snapshot carries the time of the book's last change, perhaps hours ago), so they get the
-time of receipt. The stream must not go back: an earlier time is raised to the last one and counted.
+time of receipt; a book resent while ours is known that changes nothing leaves the clock alone (its receipt
+time runs ahead of the venue times that follow). The stream must not go back: an earlier time is raised
+to the last one and counted.
 
 **Sizes.** Millionths of a share to lots of 0.01 share, rounded to the nearest lot (halves up); a positive
 size that would round to zero becomes one lot, so that a level never disappears by rounding.

@@ -148,3 +148,10 @@ def test_wide_or_one_sided_books_give_no_price(small: Solution) -> None:
     r = run_episode(episode(events), policies(small)[0], small, Config(tick=10_000), H)
     assert r.fills == 0 and r.counts["quotes"] == 0 and r.counts["no_price"] > 0
     assert r.counts["orders"] == 0
+
+
+def test_quotes_are_renewed_every_second_on_a_still_book(small: Solution) -> None:
+    """The model's quotes depend on t: with nothing happening, the timer of each second renews them."""
+    ep = episode(opening())
+    r = run_episode(ep, policies(small)[0], small, Config(tick=10_000), H)
+    assert r.counts["quotes"] >= H // SECOND - 1

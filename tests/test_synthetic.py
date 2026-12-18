@@ -51,11 +51,11 @@ def test_limits_reach_each_price_at_the_paper_rate(p: float) -> None:
     h = 1.0 / n
     sells = orders.side == ASK
     assert np.all(orders.limit[sells] <= p + CAP + 1e-12) and np.all(orders.limit[~sells] >= p - CAP - 1e-12)
-    for x in (p - 0.03, p - 0.01, p, p + 0.02):
+    for x in (p - 0.03, p - 0.01, p, p + 0.02, p + 0.045):  # the last one near the cap
         expected = float(np.sum(M.intensity_bid(par, t, prices, np.full(n, x))) * h)
         got = int(np.sum(sells & (orders.limit <= x)))
         assert abs(got - expected) <= 4 * np.sqrt(expected), (x, got, expected)
-    for x in (p + 0.03, p + 0.01, p, p - 0.02):
+    for x in (p + 0.03, p + 0.01, p, p - 0.02, p - 0.045):
         expected = float(np.sum(M.intensity_ask(par, t, prices, np.full(n, x))) * h)
         got = int(np.sum(~sells & (orders.limit >= x)))
         assert abs(got - expected) <= 4 * np.sqrt(expected), (x, got, expected)
@@ -122,6 +122,47 @@ def test_sweep_book_is_consistent_and_reaches_what_it_should() -> None:
             assert max(bids) < min(asks)
     assert counts["sweeps"] > 50 and counts["swept_levels"] > counts["sweeps"] and counts["churned"] > 100
     Engine(Config(tick=10_000), events)  # the core accepts the stream
+
+
+def test_each_sweep_takes_exactly_the_levels_its_limit_reaches() -> None:
+    """Differential check: the same orders (same generator state) against the book rebuilt from the
+    events; a seller takes every bid at or above its limit rounded up to the tick, nothing else."""
+    par = M.Params()
+    tick = 10_000
+    p = 0.5 + 0.02 * np.sin(np.linspace(0, 6, 300))
+    events, _ = sweep_events(par, p, 10**6, tick, np.random.default_rng(4), 0, SweepBook())
+    bests = [others_best(float(x), tick) for x in p]
+    caps = (np.array([b for b, _ in bests]) / ONE, np.array([a for _, a in bests]) / ONE)
+    orders = aggressive_orders(par, p, 10**6, np.random.default_rng(4), caps)
+    by_time: dict[int, list[tuple[int, float]]] = {}
+    for t, s, lim in zip(orders.time.tolist(), orders.side.tolist(), orders.limit.tolist(), strict=True):
+        by_time.setdefault(t, []).append((s, lim))
+    book: dict[tuple[int, int], int] = {}
+    taken: dict[int, list[int]] = {}
+    expected: dict[int, list[int]] = {}
+    at_limit = 0
+    for t, kind, side, price, size in events:
+        if t in by_time and t not in expected:  # the book just before the orders of time t
+            expected[t] = []
+            for s, lim in by_time[t]:
+                if s == ASK:
+                    reach = int(to_tick(np.array([lim]), tick, True)[0])
+                    hit = sorted((q for (b, q) in book if b == BID and q >= reach), reverse=True)
+                else:
+                    reach = int(to_tick(np.array([lim]), tick, False)[0])
+                    hit = sorted(q for (b, q) in book if b == ASK and q <= reach)
+                at_limit += reach in hit
+                expected[t] += hit
+        if kind == LEVEL:
+            if size:
+                book[(side, price)] = size
+            else:
+                book.pop((side, price), None)
+        elif kind == TRADE:
+            taken.setdefault(t, []).append(price)
+            del book[(1 - side, price)]
+    assert {t: v for t, v in expected.items() if v} == taken
+    assert at_limit > 20  # the test reached orders whose limit sits exactly on a level they take
 
 
 def test_bridge_engine_reproduces_the_monte_carlo(small: Solution) -> None:
@@ -219,3 +260,40 @@ def test_the_strategy_acts_only_after_its_feed_latency(
     assert seen and min(seen) == lat
     steps = {t % paths.step_ns for t in seen}
     assert lat in steps  # orders sent when the step's price is heard
+
+
+def test_bridge_running_penalty_when_inventory_is_costly() -> None:
+    """With gamma = 0.05 the running penalty is a large part of the objective; the engine's penalty must
+    agree with the Monte Carlo's on the same paths (it is small in the default model)."""
+    par = SMALL.with_(gamma=0.05)
+    sol = solve(par, 200, 80)
+    n = 400
+    paths = price_paths(par, n, 200)
+    optimal = [x for x in policies(sol) if x.name == "optimal"]
+    res, _ = run(par, optimal, paths, Setup("A0", tick=1, bridge=True), list(range(n)))
+    r = res["optimal"]
+    o = mc.simulate(par, [mc.optimal(sol)], n, 200)["optimal"]
+    p_T = paths.p[-1]
+
+    def penalty(marked: np.ndarray, q_T: np.ndarray, objective: np.ndarray) -> np.ndarray:
+        return marked - par.gamma_T * q_T**2 * p_T * (1 - p_T) - objective
+
+    ours = penalty(r.spread + r.inventory, r.q_T, r.objective)
+    theirs = penalty(o.marked, o.q_T, o.objective)
+    d = ours - theirs
+    assert np.mean(theirs) > 0.1  # the penalty matters here
+    assert abs(np.mean(d)) <= 3.5 * np.std(d, ddof=1) / np.sqrt(n) + 1e-9
+
+
+def test_the_bridge_quotes_once_per_step_and_the_delta_variant_requotes_after_fills(small: Solution) -> None:
+    """A0 holds the quotes of a step until the next step, as the Monte Carlo does; A0' sends new ones
+    after each fill. At most one order per side and step in A0; more than that in A0'."""
+    n = 60
+    paths = price_paths(SMALL, n, 200)
+    optimal = [x for x in policies(small) if x.name == "optimal"]
+    bridge, _ = run(SMALL, optimal, paths, Setup("A0", tick=1, bridge=True), list(range(n)))
+    delta, _ = run(SMALL, optimal, paths, Setup("A0'", tick=1), list(range(n)))
+    limit = 2 * 200 * n
+    assert bridge["optimal"].counts["orders"] <= limit
+    assert delta["optimal"].counts["orders"] > limit
+    assert bridge["optimal"].counts["fills"] > 10 * n  # fills happened, so A0' had reasons to requote

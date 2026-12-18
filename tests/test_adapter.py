@@ -178,3 +178,25 @@ def test_a_book_that_changes_nothing_does_not_move_the_clock() -> None:
     a.feed(Change(2_100 * MS, 2_000, BID, 490_000, 99 * S))
     a.finish()
     assert a.counts["time_raised"] == 0 and a.events[-1][0] == 2_000 * MS
+
+
+def test_a_fact_received_before_the_last_venue_time_is_raised_and_counted() -> None:
+    a = adapter_with_book()
+    a.feed(Change(6_000 * MS, 5_000, BID, 490_000, 90 * S))
+    a.feed(Lost(4_000 * MS))  # receipt time earlier than the venue time of the change before it
+    a.feed(Book(4_500 * MS, ((480_000, 10 * S),), ((510_000, 100 * S),)))
+    a.finish()
+    times = [e[0] for e in a.events]
+    assert times == sorted(times)
+    assert a.counts["time_raised"] >= 2 and a.gaps == [(5_000 * MS, 5_000 * MS)]
+
+
+def test_a_trade_before_the_start_takes_its_size_off_the_passive_side() -> None:
+    events = [
+        (0, LEVEL, BID, 490_000, 100),
+        (0, LEVEL, ASK, 510_000, 100),
+        (5, TRADE, ASK, 490_000, 30),  # a seller takes 30 lots of the bid, no change follows
+        (6, TRADE, BID, 510_000, 100),  # a buyer takes the whole ask
+    ]
+    ep = cut_episode(events, [], 10, 100, 0)
+    assert ep.events == [(0, LEVEL, BID, 490_000, 70)]

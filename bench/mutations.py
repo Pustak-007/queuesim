@@ -182,7 +182,7 @@ ERRORS = [
     ('adapter.py', 'return max(1, (micro + MICRO_PER_LOT // 2) // MICRO_PER_LOT)', 'return (micro + MICRO_PER_LOT // 2) // MICRO_PER_LOT', 'small sizes rounded to nothing'),
     ('adapter.py', '        passive = ASK if fact.side == BID else BID\n        left = self._book', '        passive = fact.side\n        left = self._book', "trade taken off the aggressor's side"),
     ('adapter.py', 'self.gaps.append((self._time(fact.recv_ns), -1))', 'pass', 'a loss opens no gap'),
-    ('adapter.py', 'if self.gaps and self.gaps[-1][1] == -1:', 'if False:', 'gaps never close'),
+    ('adapter.py', 'closes = bool(self.gaps) and self.gaps[-1][1] == -1', 'closes = False', 'gaps never close'),
     ('adapter.py', '        if ns < self._last_ns:\n', '        if False:\n', 'time may go back'),
     ('adapter.py', '        if t > end + tail:\n', '        if t > end:\n', 'episode without its tail'),
     ('adapter.py', '                left = book.get((1 - side, price), 0) - size', '                left = book.get((side, price), 0) - size', 'trades before the start taken off the wrong side'),

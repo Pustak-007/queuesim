@@ -327,10 +327,6 @@ def summarize(rows: list[dict[str, object]], n_markets: int) -> dict[str, object
             policies_out[name] = entry
         paired: dict[str, object] = {}
         for other in names[1:]:
-
-            def diff(r_opt, r_oth, f):  # type: ignore[no-untyped-def]
-                return f(r_opt) - f(r_oth)
-
             s = np.zeros(n_markets)
             c = np.zeros(n_markets)
             for m in range(n_markets):

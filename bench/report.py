@@ -12,6 +12,14 @@ ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 START, END = "<!-- results: written by bench/report.py -->", "<!-- end of results -->"
 START2, END2 = "<!-- reproduction: written by bench/report.py -->", "<!-- end of reproduction -->"
+START3, END3 = "<!-- synthetic: written by bench/report.py -->", "<!-- end of synthetic -->"
+START4, END4 = "<!-- replay: written by bench/report.py -->", "<!-- end of replay -->"
+SHORT = {
+    "optimal": "optimal",
+    "myopic_unbounded": "myopic",
+    "myopic_bounded": "myopic, bounded",
+    "avellaneda_stoikov": "Avellaneda-Stoikov",
+}
 NAMES = {"mean": "mean PnL", "std": "std PnL", "abs_q": "mean abs q_T", "var5": "VaR 5%", "es5": "ES 5%"}
 WHAT = {
     "F1a": "spread falls from t = 0 to t = 0.8",
@@ -165,6 +173,143 @@ def reproduction() -> str:
     return "\n".join(lines)
 
 
+def synthetic() -> str:
+    """Part A of docs/replay-rule.md: the paper's flow on the engine, from the bridge to a book with queues."""
+    st = json.loads((ROOT / "results" / "synthetic_study.json").read_text())
+    worst = max(
+        (abs(c["diff"]) / c["se"], name, key)
+        for name, b in st["bridge"].items()
+        if name != "passed"
+        for key, c in b["checks"].items()
+        if "within_3_se" in c
+    )
+    n_checks = sum(
+        "within_3_se" in c
+        for name, b in st["bridge"].items()
+        if name != "passed"
+        for c in b["checks"].values()
+    )
+    held = sum(
+        bool(c.get("within_3_se"))
+        for name, b in st["bridge"].items()
+        if name != "passed"
+        for c in b["checks"].values()
+    )
+    lines = [
+        START3,
+        f"{st['paths']:,} paths of the paper's model (Table 1, prices as in the Monte Carlo above), seed "
+        f"{st['seed_prices']}; {st['seconds'] / 60:.0f} minutes on four cores. Bridge (engine with zero latency, "
+        "optimistic queue, tick 0.000001, no fees, against the Monte Carlo on the same paths): "
+        f"{held} of {n_checks} checks within 3 standard errors (largest {worst[0]:.1f} SE: {worst[2]}, {worst[1]}).",
+        "",
+        "Mean PnL with its standard error, std of PnL in brackets, mean fills per path of the optimal policy:",
+        "",
+        "| setup | fills | " + " | ".join(SHORT.values()) + " | optimal minus myopic, mean (95%) |",
+        "|---|---|" + "---|" * len(SHORT) + "---|",
+    ]
+    for name, v in st["setups"].items():
+        pol = v["policies"]
+        cells = []
+        for key in SHORT:
+            t = pol[key]["table"]
+            cells.append(f"{t['mean']['value']:.2f} ({t['mean']['se']:.2f}) [{t['std']['value']:.1f}]")
+        d = v["optimal_minus"]["myopic_unbounded"]["mean_pnl"]
+        lines.append(
+            f"| {name} | {pol['optimal']['fills']['mean']:.1f} | "
+            + " | ".join(cells)
+            + f" | {d['diff']:.2f} ({d['lo']:.2f} to {d['hi']:.2f}) |"
+        )
+    a2 = st["setups"]["A2 pro rata"]["policies"]
+    a0 = st["setups"]["A0 bridge"]["policies"]
+    ratios = [
+        v["policies"]["optimal"]["table"]["std"]["value"]
+        / v["policies"]["myopic_unbounded"]["table"]["std"]["value"]
+        for v in st["setups"].values()
+    ]
+    lines += [
+        "",
+        "A0' re-quotes after each fill instead of waiting for the next step; A1 rounds quotes away from the "
+        "middle to the tick; A2 puts 100 shares per level on ten levels each side ahead of the quotes "
+        "(orders sweep whole levels); A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the "
+        "taker fee 0.01 and a maker rebate of a quarter of it. Behind the book the optimal policy earns "
+        f"{a2['optimal']['table']['mean']['value']:.2f} instead of {a0['optimal']['table']['mean']['value']:.2f}, "
+        "the myopic one "
+        f"{a2['myopic_unbounded']['table']['mean']['value']:.2f} instead of "
+        f"{a0['myopic_unbounded']['table']['mean']['value']:.2f}; the std of the optimal policy's PnL is "
+        f"{min(ratios):.2f} to {max(ratios):.2f} of the myopic one's across the setups.",
+        END3,
+    ]
+    return "\n".join(lines)
+
+
+def _ci(x: dict) -> str:
+    lo, hi = x["ci95"]
+    return f"{x['value']:.2f} ({lo:.2f} to {hi:.2f})"
+
+
+def replay() -> str:
+    """Part B of docs/replay-rule.md: captured books of one evening, markets chosen by the rule."""
+    st = json.loads((ROOT / "results" / "replay_study.json").read_text())
+    mk = json.loads((ROOT / "results" / "replay_markets.json").read_text())
+    ad = json.loads((ROOT / "results" / "replay_adapter.json").read_text())["totals"]
+    summary = st["summary"]
+    n = st["markets"]
+    failed = mk["failed_first_at"]
+    ticks = [m["tick"] for m in mk["chosen"]]
+    fees = sum(m["fee_rates"] != ["0"] for m in mk["chosen"])
+    lines = [
+        START4,
+        f"Development capture of one evening, 16:00 to 24:00 UTC on 17 December 2026 (warm-up from 15:02). Of "
+        f"{mk['markets_listed']:,} listed markets, {n} meet the rule's conditions (open, ending after the "
+        "evening, book trusted for 90% of the window, at least 50 trades, one tick); the others failed first at: "
+        + ", ".join(f"{k} {v:,}" for k, v in failed.items() if v)
+        + f". Ticks: {ticks.count('0.01')} at 0.01, {ticks.count('0.001')} at 0.001; {fees} of the {n} charge a "
+        f"taker fee. **{n} markets, {st['episodes_per_market']} one-hour episodes each, on one evening: a small "
+        "sample**, and the intervals below (bootstrap over markets) are wide for that reason.",
+        "",
+        f"Adapter: {ad['events']:,} events, {ad['trades']:,} trades; "
+        f"{ad.get('trades_reordered', 0):,} trades arrived after a book change of the same venue millisecond "
+        f"and were put first; {ad.get('trades_late', 0):,} arrived after the facts of their millisecond "
+        f"had gone out (sent at once, counted); {ad.get('time_raised', 0):,} facts had their time raised to keep the "
+        f"clock monotone; {ad['gaps']:,} gaps (lost connection until the next book); "
+        f"{ad.get('level_sizes_rounded', 0):,} level sizes and {ad.get('trade_sizes_rounded', 0):,} trade sizes "
+        "rounded to the engine's lot of 0.01 share.",
+        "",
+        "Mean executable PnL per one-hour episode in dollars, 95% interval in brackets; std of episode PnL; "
+        "verdict on the paper's claim against the myopic quoter (unbounded / bounded):",
+        "",
+        "| cell | "
+        + " | ".join(SHORT.values())
+        + " | std optimal / myopic | verdict | median fills (optimal) |",
+        "|---|" + "---|" * len(SHORT) + "---|---|---|",
+    ]
+    for cell, v in summary.items():
+        pol = v["policies"]
+        means = " | ".join(
+            f"{_ci(pol[k]['executable'])} [{pol[k]['std_executable']['value']:.2f}]" for k in SHORT
+        )
+        om = v["optimal_minus"]
+        ratio = om["myopic_unbounded"]["std_ratio"]
+        rtext = _ci(ratio) if ratio["value"] is not None and ratio["ci95"] is not None else "none"
+        verdict = f"{om['myopic_unbounded']['verdict']} / {om['myopic_bounded']['verdict']}"
+        lines.append(f"| {cell} | {means} | {rtext} | {verdict} | {pol['optimal']['median_fills']:g} |")
+    primary = [c for c in summary if "/" in c]
+    verdicts = [
+        summary[c]["optimal_minus"][o]["verdict"]
+        for c in primary
+        for o in ("myopic_unbounded", "myopic_bounded")
+    ]
+    lines += [
+        "",
+        f"Primary cells (queue model / maker rebate): {verdicts.count('kept')} of {len(verdicts)} verdicts "
+        f"'kept', {verdicts.count('lost')} 'lost', {verdicts.count('not decided')} 'not decided'. Latency 100 ms "
+        "each way in the primary cells; the last four rows are the rule's sensitivity runs at pro rata, no "
+        "rebate (latency 0 and 1 s, quotes rounded to the nearest tick, one eight-hour episode per market).",
+        END4,
+    ]
+    return "\n".join(lines)
+
+
 def main() -> None:
     text = README.read_text()
     before, rest = text.split(START)
@@ -174,6 +319,11 @@ def main() -> None:
         before, rest = text.split(START2)
         _, after = rest.split(END2)
         text = before + reproduction() + after
+    for start, end, make in ((START3, END3, synthetic), (START4, END4, replay)):
+        if start in text and (ROOT / "results" / f"{make.__name__}_study.json").exists():
+            before, rest = text.split(start)
+            _, after = rest.split(end)
+            text = before + make() + after
     README.write_text(text)
 
 
