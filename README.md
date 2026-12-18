@@ -19,7 +19,7 @@ hardly trade (the optimal and the myopic quoter end most episodes with the same 
 
 ## What is here
 
-- `paper/queuesim.pdf`: the paper (11 pages). Every number in it is written by `paper/make.py` from
+- `paper/queuesim.pdf`: the paper. Every number in it is written by `paper/make.py` from
   `results/*.json` into `paper/results.tex`; `paper/build.sh` rebuilds it.
 - `docs/model.md`: the paper's model, control problem, numerical scheme and parameters, what can be
   reproduced (Table 2 is the only table of numbers) and what the paper leaves open.
