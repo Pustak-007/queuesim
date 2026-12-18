@@ -396,6 +396,7 @@ def describe() -> None:
 
     from queuesim.hjb import solve
     from queuesim.model import Params
+    from queuesim.period import before_cut
     from queuesim.quoting import policies
     from queuesim.replay import MAX_SPREAD
     from queuesim.spec import ASK, BID, LEVEL, ONE
@@ -410,8 +411,11 @@ def describe() -> None:
         tick = tick_of(market["tick"])
         data = np.load(DERIVED / f"market{k:02d}.npz")
         events = data["events"]
+        if len(events) and not before_cut(int(events[-1][0])):
+            raise SystemExit("extracted events reach past the cut")
         gaps = [(int(a), int(b)) for a, b in data["gaps"]]
         book: dict[tuple[int, int], int] = {}
+        cleared = 0  # opposite levels removed because a newer level crossed them (engine rule L)
         samples = []  # (second of the window, best bid, best ask)
         i = 0
         for sec in range(8 * 3_600):
@@ -422,6 +426,14 @@ def describe() -> None:
                 if kind == LEVEL:
                     if size:
                         book[(side, price)] = size
+                        crossed = [
+                            key
+                            for key in book
+                            if key[0] != side and (key[1] <= price if side == BID else key[1] >= price)
+                        ]
+                        for key in crossed:
+                            del book[key]
+                        cleared += len(crossed)
                     else:
                         book.pop((side, price), None)
                 else:
@@ -459,16 +471,22 @@ def describe() -> None:
                 "bid_ticks_behind_median": float(np.median((b - rb) / tick)),
                 "ask_ticks_behind_median": float(np.median((ra - a) / tick)),
                 "share_at_or_inside_touch": float(np.mean((rb >= b) | (ra <= a))),
+                "crossed_levels_cleared": cleared,
+                "model_spread_rounded_median": float(np.median(ra - rb)) / ONE,
             }
         )
         print(json.dumps(rows[-1]), flush=True)
     seconds = sum(r["seconds"] for r in rows)
     out = {
-        "rule": "docs/replay-rule.md, Changes 3 (descriptive, after the primary run)",
+        "rule": "docs/replay-rule.md, Changes 3 and 4 (descriptive, after the primary run)",
         "markets": rows,
         "share_at_or_inside_touch": sum(r["share_at_or_inside_touch"] * r["seconds"] for r in rows) / seconds,
         "others_spread_median_of_markets": float(np.median([r["others_spread_median"] for r in rows])),
         "model_spread_median_of_markets": float(np.median([r["model_spread_median"] for r in rows])),
+        "model_spread_rounded_median_of_markets": float(
+            np.median([r["model_spread_rounded_median"] for r in rows])
+        ),
+        "crossed_levels_cleared": sum(r["crossed_levels_cleared"] for r in rows),
     }
     (ROOT / "results" / "replay_describe.json").write_text(json.dumps(out, indent=1) + "\n")
 

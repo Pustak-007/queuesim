@@ -266,3 +266,8 @@ that a test that reaches nothing fails.
    rounded away from the middle, sit against the best prices of the others' book (`bench/replay_study.py
    describe`, `results/replay_describe.json`). It computes no PnL and changes no primary number; it is
    reported as found after the run.
+4. 2026-12-18 (session 014), after a review of the paper. The descriptive measure of Changes 3 rebuilt
+   the others' book without removing the opposite levels that a newer level crosses (the engine's rule L
+   does remove them), so a crossed book could enter its medians. Fixed, and the measure run again; it
+   now also reports how many crossed levels were removed and the model's spread after rounding to the
+   tick (the first run reported it unrounded). Still descriptive, no PnL; no primary number changes.

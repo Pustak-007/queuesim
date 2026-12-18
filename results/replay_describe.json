@@ -1,5 +1,5 @@
 {
- "rule": "docs/replay-rule.md, Changes 3 (descriptive, after the primary run)",
+ "rule": "docs/replay-rule.md, Changes 3 and 4 (descriptive, after the primary run)",
  "markets": [
   {
    "market": 0,
@@ -9,7 +9,9 @@
    "model_spread_median": 0.04984999999999995,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.1314135567943756
+   "share_at_or_inside_touch": 0.1314135567943756,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.06
   },
   {
    "market": 1,
@@ -19,7 +21,9 @@
    "model_spread_median": 0.045600000000000085,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.06
   },
   {
    "market": 2,
@@ -29,7 +33,9 @@
    "model_spread_median": 0.02706,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 25.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.028
   },
   {
    "market": 3,
@@ -39,7 +45,9 @@
    "model_spread_median": 0.04988999999999999,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.06
   },
   {
    "market": 4,
@@ -49,7 +57,9 @@
    "model_spread_median": 0.03492,
    "bid_ticks_behind_median": 9.0,
    "ask_ticks_behind_median": 24.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.036
   },
   {
    "market": 5,
@@ -59,7 +69,9 @@
    "model_spread_median": 0.04600000000000001,
    "bid_ticks_behind_median": 11.0,
    "ask_ticks_behind_median": 15.0,
-   "share_at_or_inside_touch": 0.1095421329473647
+   "share_at_or_inside_touch": 0.1095421329473647,
+   "crossed_levels_cleared": 3,
+   "model_spread_rounded_median": 0.047
   },
   {
    "market": 6,
@@ -69,7 +81,9 @@
    "model_spread_median": 0.04837999999999998,
    "bid_ticks_behind_median": 23.0,
    "ask_ticks_behind_median": 22.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.049
   },
   {
    "market": 7,
@@ -79,7 +93,9 @@
    "model_spread_median": 0.047450000000000006,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.02854653189264552
+   "share_at_or_inside_touch": 0.02854653189264552,
+   "crossed_levels_cleared": 5,
+   "model_spread_rounded_median": 0.06
   },
   {
    "market": 8,
@@ -89,7 +105,9 @@
    "model_spread_median": 0.04194000000000009,
    "bid_ticks_behind_median": 23.0,
    "ask_ticks_behind_median": 16.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.043
   },
   {
    "market": 9,
@@ -99,7 +117,9 @@
    "model_spread_median": 0.04073,
    "bid_ticks_behind_median": 14.0,
    "ask_ticks_behind_median": 23.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.042
   },
   {
    "market": 10,
@@ -109,7 +129,9 @@
    "model_spread_median": 0.04826,
    "bid_ticks_behind_median": 22.0,
    "ask_ticks_behind_median": 24.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.049
   },
   {
    "market": 11,
@@ -119,7 +141,9 @@
    "model_spread_median": 0.048719999999999986,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 0,
+   "model_spread_rounded_median": 0.06
   },
   {
    "market": 12,
@@ -129,10 +153,14 @@
    "model_spread_median": 0.04745500000000001,
    "bid_ticks_behind_median": 2.0,
    "ask_ticks_behind_median": 2.0,
-   "share_at_or_inside_touch": 0.0
+   "share_at_or_inside_touch": 0.0,
+   "crossed_levels_cleared": 1,
+   "model_spread_rounded_median": 0.06
   }
  ],
  "share_at_or_inside_touch": 0.020437490448831204,
  "others_spread_median_of_markets": 0.01,
- "model_spread_median_of_markets": 0.047450000000000006
+ "model_spread_median_of_markets": 0.047450000000000006,
+ "model_spread_rounded_median_of_markets": 0.049,
+ "crossed_levels_cleared": 9
 }
