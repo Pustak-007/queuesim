@@ -664,5 +664,293 @@
   "error": "schedules never cancel",
   "noticed": true,
   "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "price paths not those of the Monte Carlo",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "outcome not drawn from p_T",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "sell limits capped too low",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "sell limits from a wrong distribution",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "orders at the very start of their step",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "limits rounded the wrong way",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "others' best bid a tick low when p is between ticks",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "a seller stops before its limit level",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "swept levels never refilled",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "synthetic.py",
+  "error": "no churn",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "quotes rounded towards the middle",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "crossing quote moved onto the others' best",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "room of the other side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "orders not cut to the room",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "new order before the cancel is confirmed",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "fees with the wrong sign in the quoter's account",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "old target sent again after a complete fill",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "optimal bid quoted at the bound",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "quoting.py",
+  "error": "V not interpolated between inventory levels",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "lockstep.py",
+  "error": "the strategy hears p before its feed latency",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "lockstep.py",
+  "error": "running penalty linear in q",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "lockstep.py",
+  "error": "settlement term with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "lockstep.py",
+  "error": "bridge re-quotes after fills",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "lockstep.py",
+  "error": "every path meets the same orders",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "levels before the trades of their group",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "small sizes rounded to nothing",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "trade taken off the aggressor's side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "a loss opens no gap",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "gaps never close",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "time may go back",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "episode without its tail",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "trades before the start taken off the wrong side",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "adapter.py",
+  "error": "late trades put into a later group",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "p from the best bid, not the middle",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "quotes in a gap",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "unwinding order does not cross",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "short left-over valued at nothing",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "spread term with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "middle after the fill instead of before",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "markouts with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "markouts past the end of the data",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "no timer every second",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "replay.py",
+  "error": "no stop at T",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "capture.py",
+  "error": "records at the cut kept",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "capture.py",
+  "error": "Kalshi records read",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "capture.py",
+  "error": "no check of the period before opening",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "capture.py",
+  "error": "trade sides swapped",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "capture.py",
+  "error": "book sides swapped",
+  "noticed": true,
+  "only_by_golden": false
  }
 ]

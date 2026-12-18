@@ -160,7 +160,7 @@ Measured on an Apple M3 with 8 GB, one core, other programs running (10,000,001 
 
 The Python strategy gives the same 1,435,108 messages as the C++ one on the first 1,000,001 events, and the reference the same bytes as the C++ engine on the first 5,001.
 
-228 tests. Of 111 errors planted one at a time in the C++ engine, the reference, the shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver, the Monte Carlo of the paper, the synthetic books, the quoting wrapper, the lockstep and replay harnesses and the capture adapter, 111 make the tests fail; 0 more are caught only by the stored hashes of the golden replays; 0 get through.
+292 tests. Of 159 errors planted one at a time in the C++ engine, the reference, the shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver, the Monte Carlo of the paper, the synthetic books, the quoting wrapper, the lockstep and replay harnesses and the capture adapter, 159 make the tests fail; 0 more are caught only by the stored hashes of the golden replays; 0 get through.
 <!-- end of results -->
 
 ## Data
