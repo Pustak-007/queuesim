@@ -260,3 +260,9 @@ that a test that reaches nothing fails.
    read, so its 10 s tail (section 4.4) is impossible. The tail of each episode is `min(10 s, cut - end)`,
    so zero for the last one; markouts that would need facts past the last fact read are not computed and
    are counted.
+3. 2026-12-18, after the primary run of part B. The primary run found a median of 0 fills per one-hour
+   episode for every policy, so every verdict is "not decided" (section 4.6). To say why, one descriptive
+   measure was added afterwards: once a second in the window, where the optimal policy's quotes at q = 0,
+   rounded away from the middle, sit against the best prices of the others' book (`bench/replay_study.py
+   describe`, `results/replay_describe.json`). It computes no PnL and changes no primary number; it is
+   reported as found after the run.

@@ -70,8 +70,9 @@ def block() -> str:
         f" bytes as the C++ engine on the first {speed['reference_with_python_quoting']['events']:,}.",
         "",
         f"{tests} tests. Of {len(planted)} errors planted one at a time in the C++ engine, the reference, the"
-        f" shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver and"
-        f" the Monte Carlo of the paper, {noticed} make the tests fail;"
+        f" shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver,"
+        f" the Monte Carlo of the paper, the synthetic books, the quoting wrapper, the lockstep and replay harnesses"
+        f" and the capture adapter, {noticed} make the tests fail;"
         f" {golden} more are caught only by the stored hashes of the golden replays"
         + (f" ({', '.join(r['error'] for r in by_golden)})" if by_golden else "")
         + f"; {len(missed)} get through"
@@ -229,8 +230,9 @@ def synthetic() -> str:
     lines += [
         "",
         "A0' re-quotes after each fill instead of waiting for the next step; A1 rounds quotes away from the "
-        "middle to the tick; A2 puts 100 shares per level on ten levels each side ahead of the quotes "
-        "(orders sweep whole levels); A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the "
+        "middle to the tick; A2 puts the others' 100 shares on each of ten levels per side, "
+        "from one tick around p outwards, so that a quote waits behind the others at its price and is reached "
+        "only by orders that sweep whole levels; A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the "
         "taker fee 0.01 and a maker rebate of a quarter of it. Behind the book the optimal policy earns "
         f"{a2['optimal']['table']['mean']['value']:.2f} instead of {a0['optimal']['table']['mean']['value']:.2f}, "
         "the myopic one "
@@ -294,6 +296,15 @@ def replay() -> str:
         verdict = f"{om['myopic_unbounded']['verdict']} / {om['myopic_bounded']['verdict']}"
         lines.append(f"| {cell} | {means} | {rtext} | {verdict} | {pol['optimal']['median_fills']:g} |")
     primary = [c for c in summary if "/" in c]
+    first = summary[primary[0]]["policies"]["optimal"]
+    fills = [summary[c]["policies"]["optimal"]["fills"]["value"] for c in primary]
+    lines[1:1] = [
+        f"**First: the policies hardly trade.** The optimal policy's median number of fills per one-hour "
+        f"episode is {first['median_fills']:g} in every primary cell (mean {min(fills):.2f} to {max(fills):.2f}); "
+        "the other policies trade as little. What follows is therefore mostly the PnL of not trading, and "
+        "the queue model and the rebate hardly matter.",
+        "",
+    ]
     verdicts = [
         summary[c]["optimal_minus"][o]["verdict"]
         for c in primary
@@ -305,8 +316,26 @@ def replay() -> str:
         f"'kept', {verdicts.count('lost')} 'lost', {verdicts.count('not decided')} 'not decided'. Latency 100 ms "
         "each way in the primary cells; the last four rows are the rule's sensitivity runs at pro rata, no "
         "rebate (latency 0 and 1 s, quotes rounded to the nearest tick, one eight-hour episode per market).",
-        END4,
     ]
+    desc_path = ROOT / "results" / "replay_describe.json"
+    if desc_path.exists():
+        desc = json.loads(desc_path.read_text())
+        rows = desc["markets"]
+        lines += [
+            "",
+            "Why, measured after the primary run (rule, Changes 3; no PnL): once a second, the optimal "
+            "quotes at zero inventory, rounded away from the middle, against the best prices of the others. "
+            f"The model quotes a median spread of {desc['model_spread_median_of_markets']:.3f} (median over "
+            f"markets), the captured books {desc['others_spread_median_of_markets']:.3f} (per market "
+            f"{min(r['others_spread_median'] for r in rows):.3f} to {max(r['others_spread_median'] for r in rows):.3f}); "
+            f"the bid sits a median of {min(r['bid_ticks_behind_median'] for r in rows):g} to "
+            f"{max(r['bid_ticks_behind_median'] for r in rows):g} ticks behind the best bid, and at least one "
+            f"quote is at or inside the best prices {100 * desc['share_at_or_inside_touch']:.1f}% of the time "
+            f"(in {sum(r['share_at_or_inside_touch'] > 0 for r in rows)} of the {len(rows)} markets at all). The "
+            "paper's Table 1 describes a market whose optimal spread is about five cents; these books are tighter, "
+            "and orders that reach a quote several ticks behind the best price are rare.",
+        ]
+    lines.append(END4)
     return "\n".join(lines)
 
 

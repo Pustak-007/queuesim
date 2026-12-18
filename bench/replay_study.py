@@ -3,6 +3,7 @@
 python bench/replay_study.py survey   # choice of markets (section 4.2) -> results/replay_markets.json
 python bench/replay_study.py extract  # engine events of the chosen tokens -> data/derived/queuesim/
 python bench/replay_study.py run      # the runs of section 4.7 -> results/replay_study.json
+python bench/replay_study.py describe # where the model's quotes sit in the captured books (Changes 3)
 
 Reads only sealed segments of the development period (2026-12-17 15:02 to 24:00 UTC) through
 `queuesim.capture`, which refuses anything after the cut. The extracted events stay outside the
@@ -387,5 +388,90 @@ def run_study() -> None:
     print("done", f"{record['seconds']:.0f} s")
 
 
+def describe() -> None:
+    """Descriptive, added after the primary run (rule, Changes 3): once a second in the window, where the
+    optimal policy's quotes at q = 0, rounded away from the middle, sit against the best prices of the
+    others' book. No PnL is computed here."""
+    import numpy as np
+
+    from queuesim.hjb import solve
+    from queuesim.model import Params
+    from queuesim.quoting import policies
+    from queuesim.replay import MAX_SPREAD
+    from queuesim.spec import ASK, BID, LEVEL, ONE
+
+    sol = solve(Params(), 2000, 800, quotes=10**5)
+    optimal = policies(sol)[0]
+    n_t = len(sol.t) - 1
+    chosen = json.loads(MARKETS.read_text())["chosen"]
+    start = ns(WINDOW_START)
+    rows = []
+    for k, market in enumerate(chosen):
+        tick = tick_of(market["tick"])
+        data = np.load(DERIVED / f"market{k:02d}.npz")
+        events = data["events"]
+        gaps = [(int(a), int(b)) for a, b in data["gaps"]]
+        book: dict[tuple[int, int], int] = {}
+        samples = []  # (second of the window, best bid, best ask)
+        i = 0
+        for sec in range(8 * 3_600):
+            now = start + sec * 1_000_000_000
+            while i < len(events) and events[i][0] <= now:
+                _, kind, side, price, size = (int(x) for x in events[i])
+                i += 1
+                if kind == LEVEL:
+                    if size:
+                        book[(side, price)] = size
+                    else:
+                        book.pop((side, price), None)
+                else:
+                    left = book.get((1 - side, price), 0) - size
+                    if left > 0:
+                        book[(1 - side, price)] = left
+                    else:
+                        book.pop((1 - side, price), None)
+            if any(a <= now <= b for a, b in gaps):
+                continue
+            bids = [p for s, p in book if s == BID]
+            asks = [p for s, p in book if s == ASK]
+            if bids and asks and min(asks) - max(bids) <= MAX_SPREAD:
+                samples.append((sec, max(bids), min(asks)))
+        arr = np.array(samples, dtype=np.int64)
+        sec, b, a = arr[:, 0], arr[:, 1], arr[:, 2]
+        mid = (b + a) / 2 / ONE
+        p = np.clip(mid, sol.params.p_min, sol.params.p_max)
+        qb = np.empty(len(arr))
+        qa = np.empty(len(arr))
+        for second in np.unique(sec % 3_600):
+            at = (sec % 3_600) == second
+            tt = float(second) / 3_600
+            x, y = optimal.quote(tt * n_t, tt, p[at], np.zeros(int(at.sum())))
+            qb[at], qa[at] = x, y
+        rb = np.floor(qb * ONE / tick + 1e-9).astype(np.int64) * tick  # rounded away from the middle
+        ra = np.ceil(qa * ONE / tick - 1e-9).astype(np.int64) * tick
+        rows.append(
+            {
+                "market": k,
+                "tick": tick / ONE,
+                "seconds": len(arr),
+                "others_spread_median": float(np.median(a - b)) / ONE,
+                "model_spread_median": float(np.median(qa - qb)),
+                "bid_ticks_behind_median": float(np.median((b - rb) / tick)),
+                "ask_ticks_behind_median": float(np.median((ra - a) / tick)),
+                "share_at_or_inside_touch": float(np.mean((rb >= b) | (ra <= a))),
+            }
+        )
+        print(json.dumps(rows[-1]), flush=True)
+    seconds = sum(r["seconds"] for r in rows)
+    out = {
+        "rule": "docs/replay-rule.md, Changes 3 (descriptive, after the primary run)",
+        "markets": rows,
+        "share_at_or_inside_touch": sum(r["share_at_or_inside_touch"] * r["seconds"] for r in rows) / seconds,
+        "others_spread_median_of_markets": float(np.median([r["others_spread_median"] for r in rows])),
+        "model_spread_median_of_markets": float(np.median([r["model_spread_median"] for r in rows])),
+    }
+    (ROOT / "results" / "replay_describe.json").write_text(json.dumps(out, indent=1) + "\n")
+
+
 if __name__ == "__main__":
-    {"survey": survey, "extract": extract, "run": run_study}[sys.argv[1]]()
+    {"survey": survey, "extract": extract, "run": run_study, "describe": describe}[sys.argv[1]]()

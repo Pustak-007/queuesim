@@ -1,0 +1,138 @@
+{
+ "rule": "docs/replay-rule.md, Changes 3 (descriptive, after the primary run)",
+ "markets": [
+  {
+   "market": 0,
+   "tick": 0.01,
+   "seconds": 28163,
+   "others_spread_median": 0.02,
+   "model_spread_median": 0.04984999999999995,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.1314135567943756
+  },
+  {
+   "market": 1,
+   "tick": 0.01,
+   "seconds": 28782,
+   "others_spread_median": 0.01,
+   "model_spread_median": 0.045600000000000085,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 2,
+   "tick": 0.001,
+   "seconds": 28782,
+   "others_spread_median": 0.001,
+   "model_spread_median": 0.02706,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 25.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 3,
+   "tick": 0.01,
+   "seconds": 28782,
+   "others_spread_median": 0.01,
+   "model_spread_median": 0.04988999999999999,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 4,
+   "tick": 0.001,
+   "seconds": 28782,
+   "others_spread_median": 0.002,
+   "model_spread_median": 0.03492,
+   "bid_ticks_behind_median": 9.0,
+   "ask_ticks_behind_median": 24.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 5,
+   "tick": 0.001,
+   "seconds": 28327,
+   "others_spread_median": 0.019,
+   "model_spread_median": 0.04600000000000001,
+   "bid_ticks_behind_median": 11.0,
+   "ask_ticks_behind_median": 15.0,
+   "share_at_or_inside_touch": 0.1095421329473647
+  },
+  {
+   "market": 6,
+   "tick": 0.001,
+   "seconds": 28782,
+   "others_spread_median": 0.005,
+   "model_spread_median": 0.04837999999999998,
+   "bid_ticks_behind_median": 23.0,
+   "ask_ticks_behind_median": 22.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 7,
+   "tick": 0.01,
+   "seconds": 28690,
+   "others_spread_median": 0.02,
+   "model_spread_median": 0.047450000000000006,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.02854653189264552
+  },
+  {
+   "market": 8,
+   "tick": 0.001,
+   "seconds": 28782,
+   "others_spread_median": 0.003,
+   "model_spread_median": 0.04194000000000009,
+   "bid_ticks_behind_median": 23.0,
+   "ask_ticks_behind_median": 16.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 9,
+   "tick": 0.001,
+   "seconds": 28773,
+   "others_spread_median": 0.004,
+   "model_spread_median": 0.04073,
+   "bid_ticks_behind_median": 14.0,
+   "ask_ticks_behind_median": 23.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 10,
+   "tick": 0.001,
+   "seconds": 28782,
+   "others_spread_median": 0.004,
+   "model_spread_median": 0.04826,
+   "bid_ticks_behind_median": 22.0,
+   "ask_ticks_behind_median": 24.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 11,
+   "tick": 0.01,
+   "seconds": 28782,
+   "others_spread_median": 0.01,
+   "model_spread_median": 0.048719999999999986,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.0
+  },
+  {
+   "market": 12,
+   "tick": 0.01,
+   "seconds": 28782,
+   "others_spread_median": 0.01,
+   "model_spread_median": 0.04745500000000001,
+   "bid_ticks_behind_median": 2.0,
+   "ask_ticks_behind_median": 2.0,
+   "share_at_or_inside_touch": 0.0
+  }
+ ],
+ "share_at_or_inside_touch": 0.020437490448831204,
+ "others_spread_median_of_markets": 0.01,
+ "model_spread_median_of_markets": 0.047450000000000006
+}
