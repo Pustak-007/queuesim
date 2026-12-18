@@ -11,6 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 START, END = "<!-- results: written by bench/report.py -->", "<!-- end of results -->"
+START2, END2 = "<!-- reproduction: written by bench/report.py -->", "<!-- end of reproduction -->"
+NAMES = {"mean": "mean PnL", "std": "std PnL", "abs_q": "mean abs q_T", "var5": "VaR 5%", "es5": "ES 5%"}
+WHAT = {
+    "F1a": "spread falls from t = 0 to t = 0.8", "F1b": "spread widens near settlement at p = 1/2",
+    "F1c": "spread grows towards p = 1/2", "F1d": "spreads inside the paper's axis [0.0400, 0.0575]",
+    "F2a": "skew > 0 below 1/2, < 0 above, at q = 0", "F2b": "skew falls with q",
+    "F2c": "curves meet near the boundaries (range at p = 0.02, 0.98 below a tenth of that at 1/2)",
+    "F2d": "skew inside [-0.015, 0.015]", "F2e": "abs skew at q = 0 grows towards the boundary",
+    "F3a": "skew zero at q = 0 and falling in q", "F3b": "abs skew within the colour scale 0.03",
+    "F3c": "abs skew at q = 50 has its minimum inside (0, 1)", "F4a": "Fig. 4 monotone, zero at q = 0, within 0.05",
+    "F4b": "gamma acts mostly early", "F4c": "gamma_T acts mostly late, and also at t = 0",
+}
 
 
 def millions(x: float) -> str:
@@ -43,7 +55,8 @@ def block() -> str:
         f" bytes as the C++ engine on the first {speed['reference_with_python_quoting']['events']:,}.",
         "",
         f"{tests} tests. Of {len(planted)} errors planted one at a time in the C++ engine, the reference, the"
-        f" shared rules, the data cut, the random generators and the benchmark strategy, {noticed} make the tests fail;"
+        f" shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver and"
+        f" the Monte Carlo of the paper, {noticed} make the tests fail;"
         f" {golden} more are caught only by the stored hashes of the golden replays"
         + (f" ({', '.join(r['error'] for r in by_golden)})" if by_golden else "")
         + f"; {len(missed)} get through"
@@ -53,11 +66,93 @@ def block() -> str:
     return "\n".join(lines)
 
 
+def detail(st: dict, key: str) -> str:
+    """The number a failed statement rests on."""
+    v = st[key]
+    if key == "F1d":
+        return f": lowest {v['min']:.4f}"
+    if key == "F2c":
+        r = v["range_by_p"]
+        return f": {max(r[0], r[-1]) / r[len(r) // 2]:.2f} of it"
+    if key in ("F2d", "F3b", "F4a"):
+        return f": largest {v['max_abs']:.3f}"
+    return ""
+
+
+def reproduction() -> str:
+    study = json.loads((ROOT / "results" / "hjb_study.json").read_text())
+    rep = json.loads((ROOT / "results" / "paper_reproduction.json").read_text())
+    runs = rep["monte_carlo"]
+    prim = runs["primary"]
+    gaps = study["joint_gaps"]
+    diverged = [lv["n_t"] for lv, r in zip(study["levels"], study["joint"], strict=True) if r["diverged"]]
+    fig4 = rep["figure4_solves"]
+    last_gap = study["latent_gaps"][str(study["n_t"])]
+    lines = [
+        START2,
+        f"Grid chosen by the rule's convergence study, never by the paper's numbers: {study['n_t']} time steps,"
+        f" {study['n_p']} price intervals, quote grid {study['chosen_quotes']:,}. The paper's fixed-point iteration"
+        f" diverges at {' and '.join(map(str, diverged))} time steps (no contraction); no pair of finer levels met"
+        f" the value tolerance {study['tolerances']['value']:g} (last gap {gaps[-1]['value']:.4f}, quotes"
+        f" {gaps[-1]['quotes']:.0e}), so the finest level is used and that gap is the error estimate."
+        f" Measured orders: {study['order_t']['value']:.2f} in the time step, {study['order_p']['value']:.2f}"
+        f" in the price step (value at t = 0, p = 1/2, q = 0). The second route (log-odds grid, policy"
+        f" iteration, exact maximisers) differs by {last_gap['value']:.0e} in that value and"
+        f" {last_gap['quotes']:.0e} in the quotes. Figure 4 needs {fig4[-1]['n_t']} time steps: at"
+        f" {fig4[0]['n_t']} the iteration diverges for gamma_T = 2e-3. One solve of Table 1 takes"
+        f" {rep['solver']['seconds']:.0f} s.",
+        "",
+        "Table 2, 10,000 paths, seed 20261218; ours with its standard error; 'yes' if within"
+        " 2 sqrt(2) standard errors of the paper (both are 10,000-path estimates):",
+        "",
+        "| policy | " + " | ".join(NAMES.values()) + " |",
+        "|---|" + "---|" * len(NAMES),
+    ]
+    for policy, label in (("myopic", "baseline, paper"), ("optimal", "optimal, paper")):
+        lines.append(f"| {label} | " + " | ".join(f"{prim['judged'][policy][k]['paper']:.2f}" for k in NAMES) + " |")
+        cells = [f"{v['ours']:.2f} ({v['se']:.2f}) {'yes' if v['reproduced'] else 'no'}" for v in (prim["judged"][policy][k] for k in NAMES)]
+        lines.append(f"| {label.split(',')[0]}, ours | " + " | ".join(cells) + " |")
+    c = runs["variant_c_bounded_myopic"]["judged"]["myopic"]
+    lines.append("| baseline withdrawn at the bound, ours (post hoc) | " + " | ".join(
+        f"{c[k]['ours']:.2f} ({c[k]['se']:.2f}) {'yes' if c[k]['reproduced'] else 'no'}" for k in NAMES) + " |")
+    a = prim["tables"]["avellaneda_stoikov"]
+    lines.append("| Avellaneda-Stoikov, ours | " + " | ".join(f"{a[k]['value']:.2f} ({a[k]['se']:.2f})" for k in NAMES) + " |")
+    d = prim["paired_optimal_minus_myopic"]
+    n_rep = rep["reproduced_primary"]
+    held = [k for k, v in rep["statements"].items() if v["holds"]]
+    failed = [k for k, v in rep["statements"].items() if not v["holds"]]
+    obj = prim["objective"]
+    lines += [
+        "",
+        f"Primary run: {n_rep} of 10 numbers reproduced. The optimal row matches; the baseline row matches only in"
+        f" its mean. Read as footnote 4 says (myopic quotes, no inventory bound), {prim['myopic_paths_beyond_Q']:,} of"
+        " 10,000 baseline paths pass the bound, not 'very rarely'; with the quotes withdrawn at the bound (a variant"
+        " added after seeing the primary run, and counted) all five baseline numbers match. Optimal minus baseline on"
+        f" the same paths: mean {d['mean']['diff']:.2f} (95% interval {d['mean']['lo']:.2f} to {d['mean']['hi']:.2f}),"
+        f" std {d['std']['diff']:.1f} ({d['std']['lo']:.1f} to {d['std']['hi']:.1f}). Table 2 was run"
+        f" {rep['table2_variants_run']} ways (primary; exact maximisers; half time step; bounded baseline).",
+        "",
+        f"The solver's value at t = 0, p = 1/2, q = 0 is {prim['value_V0']:.3f}; the simulated objective of the"
+        f" optimal policy is {obj['optimal']['mean']:.3f} ({obj['optimal']['se']:.3f}), of the baseline"
+        f" {obj['myopic']['mean']:.2f}, of Avellaneda-Stoikov {obj['avellaneda_stoikov']['mean']:.2f}.",
+        "",
+        f"Figures: {len(held)} of {len(rep['statements'])} statements of the rule hold. Fail: "
+        + "; ".join(f"{k} ({WHAT[k]}{detail(rep['statements'], k)})" for k in failed) + ".",
+        END2,
+    ]
+    return "\n".join(lines)
+
+
 def main() -> None:
     text = README.read_text()
     before, rest = text.split(START)
     _, after = rest.split(END)
-    README.write_text(before + block() + after)
+    text = before + block() + after
+    if START2 in text:
+        before, rest = text.split(START2)
+        _, after = rest.split(END2)
+        text = before + reproduction() + after
+    README.write_text(text)
 
 
 if __name__ == "__main__":
