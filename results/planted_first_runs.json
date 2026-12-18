@@ -1,0 +1,46 @@
+{
+  "what": "Planted errors that got through the tests on their first run, before new tests were written. A record of the development runs (their outcomes were not stored as files); the names are those of results/mutations.json, where each is now noticed. The commit that closed each group is given.",
+  "stages": [
+    {
+      "stage": "engine",
+      "planted": 71,
+      "closed_by_commit": "209f9a3",
+      "got_through": {
+        "test period open before the other test": "the date test passed only because the day it ran was before the test period; now `now` is passed explicitly",
+        "streams without jumps": "caught only by the golden hashes; the reach counts did not separate the two drivers",
+        "schedules never post-only": "caught only by the golden hashes; reach counts per driver added",
+        "schedules never cancel": "caught only by the golden hashes; reach counts per driver added"
+      }
+    },
+    {
+      "stage": "HJB model, solver and Monte Carlo",
+      "planted": 40,
+      "closed_by_commit": "03f7286",
+      "got_through": {
+        "k(t) falling instead of rising": "consistent everywhere; only the numbers of section 4.1 catch it",
+        "activity without the square root": "consistent everywhere; only the numbers of section 4.1 catch it",
+        "uncertainty term inverted": "consistent everywhere; only the numbers of section 4.1 catch it",
+        "interpolation in t reversed": "test of values between kept times",
+        "outcome a fair coin": "test of the outcome draw",
+        "myopic quotes off z = 0": "test of each policy's quotes",
+        "Monte Carlo bid from z^a": "test of each policy's quotes",
+        "Avellaneda-Stoikov reservation price the wrong way": "test of each policy's quotes",
+        "running penalty with varsigma not squared": "small in Table 1; tested where the running penalty is large"
+      }
+    },
+    {
+      "stage": "replay study",
+      "planted": 48,
+      "closed_by_commit": "b9938ac",
+      "got_through": {
+        "sell limits capped too low": "direct test of the cap",
+        "a seller stops before its limit level": "direct test of a sweep to its limit",
+        "running penalty linear in q": "small in Table 1; tested with gamma = 0.05",
+        "bridge re-quotes after fills": "A0 and A0' differ very little; tested by order counts",
+        "time may go back": "direct test of the adapter's clock",
+        "trades before the start taken off the wrong side": "direct test",
+        "no timer every second": "tested by counting timers"
+      }
+    }
+  ]
+}
