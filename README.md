@@ -5,13 +5,15 @@ markets* (arXiv:2607.17991, 2026), keep its advantage over a myopic quoter when 
 order book with queues, latency and fees, instead of from the Poisson intensities of the paper?
 
 **Answer so far.** In the paper's own model, yes: solved again from the equations, its optimal policy
-has the risk numbers the paper prints, and keeps nearly the mean profit of the myopic quoter with a
-much narrower spread of outcomes. The paper's baseline numbers, however, are only matched if the baseline is
+has the paper's numbers within the Monte Carlo error in the primary run (less closely with exact maximisers;
+ours lie slightly above the paper's), and keeps nearly the mean profit of the myopic quoter with a much narrower
+spread of outcomes. The paper's baseline numbers, however, are only matched if the baseline is
 withdrawn at the inventory bound, which its footnote 4 says was not done. On the engine, with the paper's
-order flow arriving at a book with queues, ticks, latency and fees, all policies earn less, and the optimal
-one keeps its much smaller spread of outcomes. On one evening of captured order books the question cannot
+order flow (which carries no information) arriving at a book with queues, ticks and latency, all policies earn
+less, and the optimal one keeps its much smaller spread of outcomes. On one evening of captured order books the question cannot
 be answered: quoted as the paper's parameters say, the policies sit several ticks behind the best prices and
-hardly trade, so their PnL is close to zero and no verdict is reached (a small sample, reported as found).
+hardly trade (the optimal and the myopic quoter end most episodes with the same PnL), so no verdict is reached
+(a small sample, reported as found).
 
 ![PnL and final inventory of the three policies](results/figures/fig5_densities.png)
 
@@ -59,7 +61,7 @@ Table 2, 10,000 paths, seed 20261218; ours with its standard error; 'yes' if wit
 | baseline withdrawn at the bound, ours (post hoc) | 12.54 (0.28) yes | 28.15 (0.16) yes | 49.08 (0.30) yes | 33.35 (0.50) yes | 41.49 (0.47) yes |
 | Avellaneda-Stoikov, ours | 12.75 (0.21) | 21.29 (0.16) | 35.60 (0.26) | 21.66 (0.45) | 31.76 (0.59) |
 
-Primary run: 6 of 10 numbers reproduced. The optimal row matches; the baseline row matches only in its mean. Read as footnote 4 says (myopic quotes, no inventory bound), 2,665 of 10,000 baseline paths pass the bound, not 'very rarely'; with the quotes withdrawn at the bound (a variant added after seeing the primary run, and counted) all five baseline numbers match. Optimal minus baseline on the same paths: mean -0.27 (95% interval -0.99 to 0.46), std -25.1 (-25.7 to -24.6). Table 2 was run 4 ways (primary; exact maximisers; half time step; bounded baseline).
+Primary run: 6 of 10 numbers reproduced. The optimal row matches, though all five of ours lie above the paper's and only 3 of five pass the stricter test (the paper's number inside our 95% interval); with exact maximisers instead of the quote grid 3 of five match, with half the time step 5 of five. The baseline row matches only in its mean. Read as footnote 4 says (myopic quotes, no inventory bound), 2,665 of 10,000 baseline paths pass the bound, not 'very rarely'; with the quotes withdrawn at the bound (a variant added after seeing the primary run, and counted) all five baseline numbers match. Optimal minus baseline on the same paths: mean -0.27 (95% interval -0.99 to 0.46), std -25.1 (-25.7 to -24.6). Table 2 was run 4 ways (primary; exact maximisers; half time step; bounded baseline).
 
 The solver's value at t = 0, p = 1/2, q = 0 is 12.268; the simulated objective of the optimal policy is 12.188 (0.052), of the baseline 11.07, of Avellaneda-Stoikov 11.94.
 
@@ -93,7 +95,7 @@ Mean PnL with its standard error, std of PnL in brackets, mean fills per path of
 | A3 latency 1 s | 24.5 | 6.41 (0.15) [9.2] | 6.65 (0.36) [23.0] | 6.60 (0.35) [22.0] | 6.53 (0.27) [17.0] | -0.24 (-0.81 to 0.33) |
 | A4 fee 0.01 rebate 0.25 | 32.2 | 9.08 (0.16) [10.2] | 9.65 (0.43) [26.9] | 9.50 (0.39) [24.5] | 9.19 (0.29) [18.6] | -0.57 (-1.20 to 0.06) |
 
-A0' re-quotes after each fill instead of waiting for the next step; A1 rounds quotes away from the middle to the tick; A2 puts the others' 100 shares on each of ten levels per side, from one tick around p outwards, so that a quote waits behind the others at its price and is reached only by orders that sweep whole levels; A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the taker fee 0.01 and a maker rebate of a quarter of it. Behind the book the optimal policy earns 8.89 instead of 12.58, the myopic one 9.46 instead of 13.48; the std of the optimal policy's PnL is 0.29 to 0.40 of the myopic one's across the setups.
+A0' re-quotes after each fill instead of waiting for the next step; A1 rounds quotes away from the middle to the tick; A2 puts the others' 100 shares on each of ten levels per side, from one tick around p outwards, so that a quote waits behind the others at its price and is reached only by orders that sweep whole levels; A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the taker fee 0.01 and a maker rebate of a quarter of it (no fee is ever paid: the quotes are post-only and part A does not unwind, so A4 measures the rebate). The paper's flow carries no information, so the book can only take fills away; adverse selection is not tested here. Behind the book the optimal policy earns 8.89 instead of 12.58, the myopic one 9.46 instead of 13.48; the std of the optimal policy's PnL is 0.29 to 0.40 of the myopic one's across the setups.
 <!-- end of synthetic -->
 
 ## Captured books (one evening of development data)
@@ -117,20 +119,22 @@ Mean executable PnL per one-hour episode in dollars, 95% interval in brackets; s
 
 | cell | optimal | myopic | myopic, bounded | Avellaneda-Stoikov | std optimal / myopic | verdict | median fills (optimal) |
 |---|---|---|---|---|---|---|---|
-| optimistic/rebate_0 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
-| optimistic/rebate_0.25 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
-| pessimistic/rebate_0 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
-| pessimistic/rebate_0.25 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
-| pro_rata/rebate_0 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
-| pro_rata/rebate_0.25 | -0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | -0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| optimistic/rebate_0 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| optimistic/rebate_0.25 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| pessimistic/rebate_0 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| pessimistic/rebate_0.25 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| pro_rata/rebate_0 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
+| pro_rata/rebate_0.25 | 0.00 (-0.04 to 0.03) [0.17] | -0.01 (-0.04 to 0.03) [0.18] | -0.01 (-0.04 to 0.03) [0.18] | 0.00 (-0.04 to 0.02) [0.18] | 0.95 (0.94 to 1.00) | not decided / not decided | 0 |
 | eight_hours | -0.18 (-0.43 to 0.00) [0.42] | -0.30 (-0.79 to -0.01) [0.83] | -0.30 (-0.79 to -0.01) [0.83] | -0.22 (-0.58 to 0.05) [0.61] | 0.50 (0.46 to 1.16) | not decided / not decided | 1 |
 | latency_0 | -0.01 (-0.06 to 0.03) [0.23] | -0.03 (-0.11 to 0.03) [0.36] | -0.03 (-0.11 to 0.03) [0.36] | -0.02 (-0.08 to 0.02) [0.29] | 0.63 (0.58 to 1.14) | not decided / not decided | 0 |
-| latency_1s | -0.00 (-0.04 to 0.04) [0.18] | -0.01 (-0.05 to 0.04) [0.19] | -0.01 (-0.05 to 0.04) [0.19] | -0.01 (-0.04 to 0.03) [0.18] | 0.96 (0.94 to 1.26) | not decided / not decided | 0 |
+| latency_1s | 0.00 (-0.04 to 0.04) [0.18] | -0.01 (-0.05 to 0.04) [0.19] | -0.01 (-0.05 to 0.04) [0.19] | -0.01 (-0.04 to 0.03) [0.18] | 0.96 (0.94 to 1.26) | not decided / not decided | 0 |
 | nearest_tick | -0.01 (-0.06 to 0.03) [0.23] | -0.02 (-0.07 to 0.03) [0.26] | -0.02 (-0.07 to 0.03) [0.26] | -0.03 (-0.09 to 0.02) [0.33] | 0.89 (0.49 to 1.01) | not decided / not decided | 0 |
 
 Primary cells (queue model / maker rebate): 0 of 12 verdicts 'kept', 0 'lost', 12 'not decided'. Latency 100 ms each way in the primary cells; the last four rows are the rule's sensitivity runs at pro rata, no rebate (latency 0 and 1 s, quotes rounded to the nearest tick, one eight-hour episode per market).
 
-Why, measured after the primary run (rule, Changes 3; no PnL): once a second, the optimal quotes at zero inventory, rounded away from the middle, against the best prices of the others. The model quotes a median spread of 0.047 (median over markets), the captured books 0.010 (per market 0.001 to 0.020); the bid sits a median of 2 to 23 ticks behind the best bid, and at least one quote is at or inside the best prices 2.0% of the time (in 3 of the 13 markets at all). The paper's Table 1 describes a market whose optimal spread is about five cents; these books are tighter, and orders that reach a quote several ticks behind the best price are rare.
+The comparison is nearly empty: in the cell optimistic/rebate_0 the optimal and the unbounded myopic quoter end 102 of 104 episodes with exactly the same PnL, so the ratio of standard deviations rests on the remaining few, and the upper end of its interval (1.00) comes from resamples that contain only markets where the two coincide. With 13 markets the percentile bootstrap over markets is likely to give intervals that are too narrow.
+
+Why, measured after the primary run (rule, Changes 3 and 4; no PnL): once a second, the optimal quotes at zero inventory against the best prices of the others. Before rounding, the model quotes a median spread of 0.047 (median over markets; 0.049 after rounding away from the middle), the captured books 0.010 (per market 0.001 to 0.020); the rounded bid sits a median of 2 to 23 ticks behind the best bid, and at least one quote is at or inside the best prices 2.0% of the time (in 3 of the 13 markets at all). From counts already reported: the 13 markets print 1,363 trades in 104 market-hours, about 13 an hour of any size at any price, while in the paper's model the optimal policy alone is filled 52.9 times an hour. Table 1 of the paper describes a market with a wider optimal spread and more activity than these books show.
 <!-- end of replay -->
 
 ## Checks
@@ -144,7 +148,7 @@ Why, measured after the primary run (rule, Changes 3; no PnL): once a second, th
   future would pay fails if that is broken.
 - Fill ordering across queue models, stated with its exceptions in `docs/engine.md` and tested on both
   sides (it holds for fixed schedules without self-cross refusals; a built case shows it failing after one).
-- A C++ fuzz test under the undefined-behaviour sanitizer (and the address sanitizer on Linux), without
+- A C++ fuzz test under the undefined-behaviour sanitizer (the address sanitizer is set up for Linux in CI, which has not run yet), without
   exceptions, with sizes up to 10 million shares to reach the 128-bit fee arithmetic.
 - Golden replays: stored hashes of the messages of fixed runs (`tests/golden/golden.json`).
 - Planted errors (`bench/mutations.py`), each in a fresh copy, with a guard against testing the
@@ -162,7 +166,7 @@ Measured on an Apple M3 with 8 GB, one core, other programs running (10,000,001 
 
 The Python strategy gives the same 1,435,108 messages as the C++ one on the first 1,000,001 events, and the reference the same bytes as the C++ engine on the first 5,001.
 
-292 tests. Of 159 errors planted one at a time in the C++ engine, the reference, the shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver, the Monte Carlo of the paper, the synthetic books, the quoting wrapper, the lockstep and replay harnesses and the capture adapter, 159 make the tests fail; 0 more are caught only by the stored hashes of the golden replays; 0 get through.
+292 tests. Of 159 errors planted one at a time in the C++ engine, the reference, the shared rules, the data cut, the random generators, the benchmark strategy, the HJB model and solver, the Monte Carlo of the paper, the synthetic books, the quoting wrapper, the lockstep and replay harnesses and the capture adapter, 159 make the tests fail; 0 more are caught only by the stored hashes of the golden replays; 0 get through. On their first runs 20 of them got through and were closed by new tests (`results/planted_first_runs.json`).
 <!-- end of results -->
 
 ## Data

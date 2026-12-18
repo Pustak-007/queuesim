@@ -35,14 +35,17 @@ as Poisson events at the quoted price, with no queue, tick, latency or fee. This
 survives an order book. A deterministic event-driven engine (C++20, with a slow Python twin that it must match
 message for message) supplies queues under three assumptions about cancellations, latencies, ticks, the venue's fee
 and settlement. The paper's policy is first solved again in its own model, under a rule committed before any number:
-the optimal row of its Table~2 is reproduced in all five numbers, but its baseline row only if the myopic quoter is
-stopped at the inventory bound, contrary to the paper's footnote. Driven by the paper's own order flow, the engine
-then shows every policy earning about \lossBook{} less behind a book of other traders, while the optimal policy's
-standard deviation of profit stays \ratioLow{} to \ratioHigh{} of the myopic one's. On one evening of captured books
+the optimal row of its Table~2 is reproduced within the Monte Carlo error (all five numbers in the primary run,
+\optExact{} of five with exact maximisers), its baseline row only if the myopic quoter is stopped at the inventory
+bound, which the paper's footnote says was not done. Driven by the paper's own order flow, which carries no
+information, the engine then shows every policy losing fills and earning about \lossBook{} less behind a book of
+other traders, while the optimal policy's standard deviation of profit stays \ratioLow{} to \ratioHigh{} of the myopic
+one's and its mean is slightly lower in every setup (each interval containing zero). On one evening of captured books
 (\marketsChosen{} markets, \episodesPer{} one-hour episodes each) the question is not answered: with the paper's
 parameters the policies quote several ticks behind the best prices, the median number of fills per hour is zero,
-and all \verdicts{} primary verdicts are ``not decided''. A post-hoc measurement shows why: the model's spread is
-about \modelSpread{}, the books' \bookSpread{}.
+and all \verdicts{} primary verdicts are ``not decided''; in \sameEpisodes{} of \episodesOpt{} episodes the optimal and the
+myopic quoter end with the same profit. A post-hoc measurement points to the reason: the model's spread is about
+\modelSpread{}, the books' \bookSpread{}.
 \end{abstract}
 
 \section{The question and the answer}
@@ -61,12 +64,15 @@ queues, latency and fees?
 \end{quote}
 The answer has three parts, one per world.
 \begin{enumerate}
-\item \textbf{In the paper's own model} the policy is reproduced: \reproduced{} of the 10 numbers of Table~2 match
-  within the Monte Carlo error, all five of the optimal row. The baseline row matches only when the myopic quoter is
-  withdrawn at the inventory bound; footnote~4 of~\cite{feil2026} says it was not (Section~\ref{sec:reproduction}).
+\item \textbf{In the paper's own model} the policy is reproduced: in the primary run \reproduced{} of the 10 numbers
+  of Table~2 match within the Monte Carlo error, all five of the optimal row; with exact maximisers instead of the
+  quote grid \optExact{} of the five do, and all five of ours lie slightly above the paper's. The baseline row matches
+  only when the myopic quoter is withdrawn at the inventory bound; footnote~4 of~\cite{feil2026} says it was not
+  (Section~\ref{sec:reproduction}).
 \item \textbf{On the engine with the paper's flow} (synthetic books) every policy earns about \lossBook{} less behind a
   book of other traders, latency of one second costs more, and the optimal policy keeps its much smaller spread of
-  outcomes; its mean is \diffLow{} to \diffHigh{} below the myopic one's, with every interval containing zero
+  outcomes; its mean is \diffLow{} to \diffHigh{} below the myopic one's, with every interval containing zero. That
+  flow carries no information, so the book can only take fills away; adverse selection is not tested
   (Section~\ref{sec:synthetic}).
 \item \textbf{On one evening of captured books} no verdict is reached. The policies, quoting as Table~1 of the paper
   says, sit several ticks behind the best prices and almost never trade (Section~\ref{sec:replay}).
@@ -77,8 +83,8 @@ Refitting the intensities to each market would be a different study with a diffe
 
 \paragraph{Related work.} The model and the HJB equation are those of Feil and Nendel~\cite{feil2026}. Avellaneda and
 Stoikov~\cite{avellaneda2008} introduced the control approach to quoting with exponential fill intensities;
-Gu\'eant, Lehalle and Fernandez-Tapia~\cite{gueant2013} solved it with an inventory bound and gave the closed-form
-approximations used for the third policy here; Cartea, Jaimungal and Penalva~\cite{cartea2015} survey the field.
+Gu\'eant, Lehalle and Fernandez-Tapia~\cite{gueant2013} solved it with an inventory bound; the third policy here
+uses the finite-horizon quotes of Avellaneda and Stoikov with the size-$\Delta$ term of the latter paper. Cartea, Jaimungal and Penalva~\cite{cartea2015} survey the field.
 Cont, Stoikov and Talreja~\cite{cont2010} treat the levels of a limit order book as queues, the view the engine
 takes. For prediction markets, Dalen~\cite{dalen2025} proposes a logit jump-diffusion for the price and a
 market maker's handbook on top of it, and Xi, Moallemi and Pai~\cite{xi2026} model the volatility of such prices
@@ -107,7 +113,7 @@ $G^b = p-\pi$, $G^a = \pi-p$ and $z$ a difference quotient of $V$ in $q$. The op
 The \emph{myopic} quoter of the paper maximises $\Lambda^o G^o$, i.e.\ it uses $z = 0$ and ignores inventory.
 The parameters of the paper's Table~1 are used throughout: $\sigma = (0.6, 0.3, 0.1)$, $\eta = 3$, $A_0 = 100$,
 $A_1 = 150$, $\xi = 2$, $\nu = 1$, $k_0 = 35$, $k_1 = 50$, $\kappa = 1.5$, $\gamma = 4\times10^{-3}$,
-$\gamma_T = 10^{-3}$, $Q = 100$, $\Delta = 10$, $T = 1$, $p_0 = 1/2$.
+$\gamma_T = 10^{-3}$, $Q = 100$, $\Delta = 10$; with $T = 1$ and $p_0 = 1/2$ as in the paper's section~4.
 
 \section{The engine}\label{sec:engine}
 
@@ -176,20 +182,23 @@ intensity times the time step becomes large, and the iteration is no contraction
 was handled. No pair of the finer levels met the value tolerance \valueTol{}, so the finest level (\gridT{} time
 steps, \gridP{} price intervals, quote grid \quoteGrid{}) is used and its last gap, \valueGap{} in
 $V(0,\frac12,0)$ and \quoteGap{} in the quotes, is the error estimate. The measured orders of convergence are
-\orderT{} in the time step and \orderP{} in the price step. Route~2 differs from route~1 by \routeGapV{} in the value
+\orderT{} in the time step and \orderP{} in the price step for the value; for the quotes \orderTQuotes{} in the time
+step, while in the price step their differences are already at the quote grid's spacing (\quoteGridStep) from the
+second level on, so no order can be measured there. Route~2 differs from route~1 by \routeGapV{} in the value
 and \routeGapQ{} in the quotes; since both use implicit Euler with the same step, this checks the spatial scheme and
 the maximisation, not the time error, which a separate test against an ODE solver in the limit $\sigma = 0$ checks.
 One solve takes \solveSeconds{}~s, with \itersMean{} fixed-point iterations per step on average and at most
-\itersMax{}.
+\itersMax{}; no step reaches the limit of 200 iterations.
 
 \paragraph{Table 2.} The Monte Carlo follows the paper's section~4.4 with the solver's time step, 10{,}000 paths and a
 fixed seed; prices, the outcome and the fills of each policy have their own random streams, and all policies see the
 same price paths. An entry counts as reproduced if it lies within $2\sqrt2$ of our standard errors of the paper's
-number (both are estimates from 10{,}000 paths). Table~\ref{tab:table2} shows the result.
+number (both are estimates from 10{,}000 paths). The rule also reports the stricter test ``the paper's number inside our 95\% interval'' and two declared variants.
+Table~\ref{tab:table2} shows the primary result.
 
 \begin{table}[t]
 \centering\small
-\caption{Table~2 of Feil and Nendel~\cite{feil2026} and ours (10{,}000 paths; standard error in brackets;
+\caption{Table~2 of Feil and Nendel~\cite{feil2026} and ours, primary run (10{,}000 paths; standard error in parentheses;
 \checkmark\ reproduced, $\times$ not). VaR and ES are of the loss at 5\%. $^\dagger$Post hoc: the myopic quotes
 withdrawn at $|q| = Q$, a counted variant added after the primary run was seen.}
 \label{tab:table2}
@@ -203,7 +212,12 @@ policy & mean PnL & std PnL & mean $|q_T|$ & VaR 5\% & ES 5\% \\
 \end{tabular}
 \end{table}
 
-The optimal row matches in all five numbers. The baseline row matches only in its mean: its standard deviation,
+The optimal row matches in all five numbers, but all five of ours lie above the paper's, and by the stricter test
+only \optInsidePrimary{} of five match (the paper's standard deviation and VaR lie below our intervals). The declared
+variants: with exact maximisers instead of the quote grid of spacing \quoteGridStep, \optExact{} of five match (standard
+deviation and mean $|q_T|$ do not); with half the time step, \optHalf{} of five, also by the stricter test. The optimal
+row is therefore reproduced to within about two standard errors, not exactly, and the difference does not have a
+clear cause in the solver. The baseline row matches only in its mean: its standard deviation,
 inventory and tail losses are much larger than the paper's. Footnote~4 of~\cite{feil2026} says the myopic quoter is
 simulated without the inventory bound and exceeds it ``only very rarely''; here \beyondQ{} of 10{,}000 paths exceed
 it. A single post-hoc variant that withdraws the myopic quotes at $|q| = Q$ matches all five baseline numbers, so the
@@ -217,9 +231,11 @@ As a check on the solver, the value $V(0,\frac12,0) = \valueZero$ should equal t
 optimal policy, \objOptimal{} (standard error \objOptimalSE): \objGap{} standard errors apart, within the
 rule's tolerance of three standard errors plus 0.05. The myopic quoter's objective is \objMyopic{} and that of Avellaneda--Stoikov
 \objAS{}, both below the value as they must be. The Avellaneda--Stoikov quoter~\cite{avellaneda2008} uses the
-reservation price $p - q\gamma_{AS}\varsigma^2(T-t)$ and the half-spread of Gu\'eant et al.~\cite{gueant2013} for
-trades of size $\Delta$, with $\gamma_{AS} = 2\gamma$ and the paper's $k(t)$, fixed before the run and not tuned; it
-lies between the two (mean \asMean, std \asStd).
+reservation price $p - q\gamma_{AS}\varsigma^2(T-t)$ and the half-spread
+$\frac12\gamma_{AS}\varsigma^2(T-t) + \frac{1}{\gamma_{AS}\Delta}\ln(1+\gamma_{AS}\Delta/k(t))$, whose size-$\Delta$ form is that of
+Gu\'eant et al.~\cite{gueant2013}, with $\gamma_{AS} = 2\gamma$ and the paper's $k(t)$, fixed before the run and not
+tuned. Its standard deviation (\asStd) and objective lie between the other two; its mean (\asMean) is the highest of
+the three, within the noise.
 
 \begin{figure}[t]
 \centering
@@ -232,11 +248,14 @@ policies, 10{,}000 paths of the paper's model.}
 \paragraph{Figures.} The paper's Figures~1--4 print no numbers, only curves and axis ranges. The rule turned them into
 \statements{} statements that a script checks on the solution (for example: the spread at $q=0$ falls from $t=0$ to
 $t=0.8$ for each price of Figure~1; the skew is zero at $q=0$ and $p=\frac12$ and falls in $q$). \statementsHeld{}
-hold. The four that fail are small: one spread curve dips to \figOneMin{} near $T$, below the paper's axis at 0.0400;
+hold, but one of them (F4c: raising $\gamma_T$ also changes the skew at $t = 0$) holds only by an amount below the
+grid's error estimate, so \statementsFirm{} are established. Four fail: one spread curve dips to \figOneMin{} near $T$, below the paper's axis at 0.0400;
 the skew curves of Figure~2 meet near $p = 0$ and 1 only to \figTwoRatio{} of their range at $\frac12$, where the
 rule asked for a tenth; and the largest absolute skews, \figThreeMax{} and \figFourMax{}, lie beyond the colour
-scales of Figures~3 and~4 (0.03 and 0.05), which the paper's colour bars may saturate. Figure~4 had to be solved with \figFourT{} time steps, because at \gridT{} the paper's iteration diverges
-for $\gamma_T = 2\times10^{-3}$.
+scales of Figures~3 and~4 (0.03 and 0.05). Whether the paper's colour bars saturate there cannot be read from the
+figures. Figure~4 had to be solved with \figFourT{} time steps, because at \gridT{} the paper's iteration diverges
+for $\gamma_T = 2\times10^{-3}$; at \figFourT{} steps, \figFourAtLimit{} time steps in each of the two solves with that
+$\gamma_T$ stop at the iteration limit of 200 without meeting the tolerance.
 
 \section{The paper's flow on the engine}\label{sec:synthetic}
 
@@ -258,7 +277,9 @@ rebate of a quarter of it. The book is illustrative, not calibrated: the paper s
 the same price paths in distribution (the fills come from different random numbers). For each of the four policies,
 mean PnL, mean $|q_T|$, mean fills, mean objective and the standard deviation of PnL must agree within three
 standard errors: \bridgeHeld{} of \bridgeChecks{} checks pass, the largest difference being \bridgeWorst{} standard
-errors. A quoter error (re-sending an old target after a complete fill, which let inventory pass the bound) was found
+errors. The test has limited power for the profit: because the fills come from different random numbers, the
+standard error of the paired difference in mean PnL is \bridgeSEOpt{} for the optimal policy and \bridgeSEMyo{}
+for the myopic one, so only larger errors would fail it; the fill counts are a sharper check. A quoter error (re-sending an old target after a complete fill, which let inventory pass the bound) was found
 by this test on a small model and fixed before the study.
 
 \begin{table}[t]
@@ -286,13 +307,20 @@ each. The bounded myopic quoter is in Table~\ref{tab:partA}.}
 \end{figure}
 
 \paragraph{Results.} Table~\ref{tab:partA} and Figure~\ref{fig:partA}. Ticks cost little. Behind the book the optimal
-policy earns \optAtwo{} instead of \optAzero{} and the myopic one \myoAtwo{} instead of \myoAzero{}; latency of one
-second brings the optimal policy to \optAthree{}. The queue model hardly matters here (the three A2 means of the
+policy earns \optAtwo{} instead of \optAzero{} (\lossTick{} less than at the same tick without a book) and the myopic
+one \myoAtwo{} instead of \myoAzero{}. Much of this follows from the design: a quote behind the others' level is
+reached only by orders that sweep through it, roughly one tick further away in the paper's intensity. Latency of
+one second brings the optimal policy to \optAthree{}; with one order per side, replaced only after the confirmed
+cancel, latency also leaves a side empty for a few latencies at each change of quote, and how much of the loss
+comes from that and how much from stale quotes was not measured. The queue model hardly matters here (the three A2 means of the
 optimal policy differ by \queueSpread{}): the others' orders sweep whole levels, so a quote behind the book is
-filled when its level is swept, whatever its place in the queue. The rebate adds \rebateGain{}. The optimal policy's
-standard deviation is \ratioLow{} to \ratioHigh{} of the myopic one's in every setup, and its mean is \diffLow{} to
-\diffHigh{} lower, each interval containing zero. In the paper's world, then, the advantage as the paper states it
-(nearly the same mean, much less risk) survives queues, ticks, latency and fees.
+filled when its level is swept, whatever its place in the queue. The rebate adds \rebateGain{}; no fee is ever paid,
+because the quotes are post-only and part A does not unwind at the end, so A4 tests the rebate, not the fee. The
+optimal policy's standard deviation is \ratioLow{} to \ratioHigh{} of the myopic one's in every setup, and its mean is
+\diffLow{} to \diffHigh{} lower, each interval containing zero; all \setupsA{} point estimates are negative, and the
+setups share their price paths, so they are not independent confirmations. In the paper's world, then, the
+advantage as the paper states it (nearly the same mean, much less risk) survives queues, ticks and latency, in a
+flow without information.
 
 Table~\ref{tab:decomposition} shows where the profit goes. Almost all of it is spread income, and the loss behind the
 book is a loss of fills (\fillsAzero{} per path in A0, \fillsAtwo{} in A2), not adverse selection: the inventory term
@@ -344,7 +372,8 @@ renewed every second and on every change of the middle or of inventory. At the e
 and crosses the spread with what it holds, so PnL is executable: after crossing, taker fees and rebates; what the book cannot take is valued at the worst
 price (0 for a long position, 1 for a short). Latency is
 100~ms each way, an assumption. Means are over the \episodesOpt{} market-episodes; intervals come from a bootstrap over whole
-markets~\cite{efron1993,field2007} (\bootstrap{} resamples), because episodes of one market share its news. The
+markets~\cite{efron1993,field2007} (\bootstrap{} percentile resamples), because episodes of one market share its
+news; with \marketsChosen{} clusters such intervals tend to be too narrow. The
 claim is \emph{kept} if the interval of the mean difference (optimal minus myopic) contains or lies above zero and the
 interval of the ratio of standard deviations lies below one, \emph{lost} if the first lies below zero or the second
 above one, and \emph{not decided} otherwise.
@@ -370,26 +399,35 @@ per one-hour episode is zero in every primary cell (mean \fillsLow{} to \fillsHi
 rebate, \zeroFillOpt{} of its \episodesOpt{} episodes have no fill at all, and all episodes together have
 \fillsTotalOpt{} fills. What Table~\ref{tab:partB} shows is therefore mostly the profit of not trading: means close to zero,
 with a standard deviation of \stdOptB{} dollars per episode. All \verdicts{} primary verdicts (\primaryCells{} cells, against the
-unbounded and the bounded myopic quoter) are \emph{not decided}, and so are the four sensitivity runs; with one
-eight-hour episode per market the median rises to \eightMedian{} fill. The queue model and the rebate make no
+unbounded and the bounded myopic quoter) are \emph{not decided}, and so are the four sensitivity runs. The comparison
+is nearly empty: in every primary cell the optimal and the unbounded myopic quoter end \sameEpisodes{} of the
+\episodesOpt{} episodes with exactly the same profit, so the ratio of standard deviations rests on the remaining few,
+and the upper end of its interval, exactly one, comes from resamples that contain only markets where the two
+coincide; a verdict of \emph{kept} could hardly be reached. With with one
+eight-hour episode per market, the median rises to \eightMedian{} fill. The queue model and the rebate make no
 visible difference, because there are almost no fills for them to act on. The few fills are not informative either:
-the optimal policy's 60-second markout is \markoutSixty{} cents per share (\markoutSixtyCI) on \markoutShares{} shares.
+in the pro rata cell without rebate, the optimal policy's 60-second markout is \markoutSixty{} cents per share
+(\markoutSixtyCI) on \markoutShares{} shares.
 
 \paragraph{Why (measured after the primary run).} The rule did not foresee a median of zero fills, so one descriptive
 measurement was added afterwards, as a dated change of the rule; it computes no profit. Once a second, the optimal
-quotes at zero inventory, rounded away from the middle, were compared with the others' best prices
-(Figure~\ref{fig:partB}). The model quotes a median spread of \modelSpread{} (median over markets), the books have
+quotes at zero inventory were compared with the others' best prices (Figure~\ref{fig:partB}). Before rounding, the
+model quotes a median spread of \modelSpread{} (median over markets; \modelSpreadRounded{} after rounding away from the
+middle to the tick), the books have
 \bookSpread{} (per market \bookSpreadLow{} to \bookSpreadHigh). The optimal bid sits a median of \ticksBehindLow{} to
-\ticksBehindHigh{} ticks behind the best bid, and at least one quote is at or inside the best prices
-\atTouch{} of the time, in \atTouchMarkets{} of the \marketsChosen{} markets at all. Table~1 of the paper describes a
-market whose optimal spread is about five cents; these books are tighter, and orders that sweep several ticks are
-rare.
+\ticksBehindHigh{} ticks behind the best bid after rounding, and at least one quote is at or inside the best prices
+\atTouch{} of the time, in \atTouchMarkets{} of the \marketsChosen{} markets at all. A second mismatch follows from counts
+already reported, without a new measurement: the \marketsChosen{} markets print \tradesWindow{} trades in the
+\episodesOpt{} market-hours, about \tradesPerHour{} an hour of any size at any price, while in the paper's model the
+optimal policy alone is filled \fillsAzero{} times an hour. Table~1 of the paper thus describes a market with a wider
+optimal spread and more activity than these books show. (A first version of this measurement did not remove crossed
+levels from the rebuilt book; fixing it removed \crossedCleared{} levels and changed no reported median.)
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/partB.pdf}
 \caption{Part B, measured after the primary run: per market, the median spread of the captured book and of the
-optimal quotes at $q = 0$ (left, log scale), and the median distance of the optimal bid behind the best bid in
+optimal quotes at $q = 0$ before rounding (left, log scale), and the median distance of the optimal bid behind the best bid in
 ticks (right). Markets are ordered by tick and by the book's spread.}
 \label{fig:partB}
 \end{figure}
@@ -454,12 +492,16 @@ needs no compiled code: \solveSeconds{}~s per solve; part~A took \minutesA{} min
   It says that the paper's parameters do not fit these markets, not how a refitted policy would do. Fitting $A_0$,
   $A_1$ and $k$ to each market on a development period and testing on later days would be a new rule and a new
   claim; it is not done here.
-\item The explanation of Part B (Figure~\ref{fig:partB}) was measured after the primary run, as a dated change of the
-  rule. It describes; it was not tested.
+\item The explanation of Part B (Figure~\ref{fig:partB} and the count of trades) was found after the primary run.
+  It describes; it was not tested.
+\item In Part B the optimal and the myopic quoter coincide in most episodes, and the bootstrap over \marketsChosen{}
+  markets gives intervals that are likely too narrow; both make the verdicts weak in either direction.
 \item The synthetic book of Part A is illustrative and not calibrated. It shows the direction and rough size of the
-  effect of a queue, not its size on a venue. Its order flow carries no information, so it has no adverse selection.
-\item Latency (100~ms) is assumed, not measured. The rebate is paid at once and in full (an upper bound), and own fills
-  do not displace others (slightly favourable).
+  effect of a queue, not its size on a venue. Its order flow carries no information, so it has no adverse selection,
+  and no fee is paid in it (post-only quotes, no unwinding).
+\item Latency (100~ms) is assumed, not measured. The rebate is paid at once and in full (an upper bound under the
+  venue's description of rebates paid later from a pool, which was not checked here), and own fills do not displace
+  others (slightly favourable). Fee and rebate rates are those of each market's listing in the captured metadata.
 \item Feed times are the venue's millisecond stamps; within a millisecond the order of trades and book changes is
   imposed by the adapter. Sizes are rounded to the engine's lot of 0.01 share (\levelRounded{} level sizes and
   \tradeRounded{} trade sizes).

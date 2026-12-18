@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -97,6 +98,16 @@ def reproduction(study: dict[str, Any], rep: dict[str, Any]) -> None:
     put("valueGap", num(gap["value"], 4))
     put("quoteGap", sci(gap["quotes"]))
     put("orderT", num(study["order_t"]["value"], 2))
+    put("orderTQuotes", num(study["order_t"]["quotes"], 2))
+    gaps_p = [
+        max(abs(a - b) for a, b in zip(x["quotes"], y["quotes"], strict=True))
+        for x, y in pairwise(study["in_p"])
+    ]
+    require(
+        max(gaps_p[1:]) <= 1.5 / study["chosen_quotes"],
+        "quote gaps in the p refinement at the quote grid's spacing",
+    )
+    put("quoteGridStep", sci(1 / study["chosen_quotes"]))
     put("orderP", num(study["order_p"]["value"], 2))
     last = study["latent_gaps"][str(study["n_t"])]
     put("routeGapV", sci(last["value"]))
@@ -108,6 +119,9 @@ def reproduction(study: dict[str, Any], rep: dict[str, Any]) -> None:
         "Figure 4: two pairs diverge at the chosen step, none at the finer one",
     )
     put("figFourT", fig4[-1]["n_t"])
+    limit = [v["at_limit"] for v in rep["solver"]["risk"].values()]
+    require(sorted(limit) == [0, 0, 2, 2], "two steps at the iteration limit in two of the Figure 4 solves")
+    put("figFourAtLimit", max(limit))
     put("solveSeconds", num(rep["solver"]["seconds"], 0))
     put("itersMean", num(rep["solver"]["iterations_mean"], 1))
     put("itersMax", rep["solver"]["iterations_max"])
@@ -118,7 +132,21 @@ def reproduction(study: dict[str, Any], rep: dict[str, Any]) -> None:
 
     runs = rep["monte_carlo"]
     prim = runs["primary"]
+    runs = rep["monte_carlo"]
+    prim = runs["primary"]
     put("reproduced", rep["reproduced_primary"])
+    for run, word in (
+        ("primary", "Primary"),
+        ("variant_a_exact_quotes", "Exact"),
+        ("variant_b_half_step", "Half"),
+    ):
+        judged = runs[run]["judged"]["optimal"]
+        put(f"opt{word}", sum(judged[k]["reproduced"] for k in STATS))
+        put(f"optInside{word}", sum(judged[k]["inside_our_interval"] for k in STATS))
+    require(
+        all(prim["judged"]["optimal"][k]["z"] > 0 for k in STATS),
+        "all five optimal numbers above the paper's",
+    )
     put("tableTwoRuns", rep["table2_variants_run"])
     put("beyondQ", prim["myopic_paths_beyond_Q"])
     require(all(prim["judged"]["optimal"][k]["reproduced"] for k in STATS), "optimal row 5 of 5")
@@ -146,6 +174,10 @@ def reproduction(study: dict[str, Any], rep: dict[str, Any]) -> None:
     asr = prim["tables"]["avellaneda_stoikov"]
     put("asMean", num(asr["mean"]["value"], 2))
     put("asStd", num(asr["std"]["value"], 1))
+    my = prim["tables"]["myopic"]["mean"]["value"]
+    require(
+        asr["mean"]["value"] > max(my, prim["tables"]["optimal"]["mean"]["value"]), "AS has the highest mean"
+    )
 
     def ours(v: dict[str, Any], judged: bool = True) -> str:
         mark = (r"\,\checkmark" if v["reproduced"] else r"\,$\times$") if judged else ""
@@ -167,6 +199,7 @@ def reproduction(study: dict[str, Any], rep: dict[str, Any]) -> None:
     st = rep["statements"]
     held = [k for k, v in st.items() if v["holds"]]
     put("statementsHeld", len(held))
+    put("statementsFirm", len(held) - 1)
     put("statements", len(st))
     require(sorted(k for k in st if k not in held) == ["F1d", "F2c", "F3b", "F4a"], "the four misses")
     put("figOneMin", num(st["F1d"]["min"], 4))
@@ -209,6 +242,8 @@ def synthetic(st: dict[str, Any]) -> None:
     put("bridgeChecks", len(checks))
     put("bridgeHeld", sum(bool(ok) for _, ok in checks))
     put("bridgeWorst", num(max(z for z, _ in checks), 1))
+    put("bridgeSEOpt", num(st["bridge"]["optimal"]["checks"]["mean_pnl"]["se"], 2))
+    put("bridgeSEMyo", num(st["bridge"]["myopic_unbounded"]["checks"]["mean_pnl"]["se"], 2))
     rows = []
     for name, v in setups.items():
         pol = v["policies"]
@@ -236,6 +271,8 @@ def synthetic(st: dict[str, Any]) -> None:
     put("optAthree", num(setups["A3 latency 1 s"]["policies"]["optimal"]["table"]["mean"]["value"], 2))
     loss = 1 - a2["optimal"]["table"]["mean"]["value"] / a0["optimal"]["table"]["mean"]["value"]
     put("lossBook", f"{100 * loss:.0f}" + r"\%")
+    a1 = setups["A1 tick 0.01"]["policies"]["optimal"]["table"]["mean"]["value"]
+    put("lossTick", f"{100 * (1 - a2['optimal']['table']['mean']['value'] / a1):.0f}" + r"\%")
     ratios = [
         v["policies"]["optimal"]["table"]["std"]["value"]
         / v["policies"]["myopic_unbounded"]["table"]["std"]["value"]
@@ -246,6 +283,8 @@ def synthetic(st: dict[str, Any]) -> None:
     diffs = [v["optimal_minus"]["myopic_unbounded"]["mean_pnl"] for v in setups.values()]
     put("diffLow", num(min(-d["diff"] for d in diffs), 2))
     put("diffHigh", num(max(-d["diff"] for d in diffs), 2))
+    require(all(d["diff"] < 0 for d in diffs), "every point estimate of optimal minus myopic is negative")
+    put("setupsA", len(diffs))
     require(all(d["lo"] < 0 < d["hi"] for d in diffs), "every interval of the mean difference contains 0")
     rebate = setups["A4 fee 0.01 rebate 0.25"]["policies"]["optimal"]
     put("rebateGain", num(rebate["fees"]["mean"], 2))
@@ -416,7 +455,32 @@ def replay(
     put("markoutSixty", num(100 * m60["per_share"], 1))
     put("markoutSixtyCI", interval(100 * m60["ci95"][0], 100 * m60["ci95"][1], 1))
     put("runMinutes", num(st["seconds"] / 60, 0))
-    put("bootstrap", 10_000)
+    resamples = re.search(r"^RESAMPLES = ([\d_]+)$", (ROOT / "bench" / "replay_study.py").read_text(), re.M)
+    require(resamples is not None, "the bootstrap's number of resamples is in bench/replay_study.py")
+    put("bootstrap", int(resamples.group(1).replace("_", "")))
+    same = []
+    for c in primary:
+        o = {
+            (e["market"], e["episode"]): e["executable"]
+            for e in episodes
+            if e["cell"] == c and e["policy"] == "optimal"
+        }
+        m = {
+            (e["market"], e["episode"]): e["executable"]
+            for e in episodes
+            if e["cell"] == c and e["policy"] == "myopic_unbounded"
+        }
+        same.append(sum(o[k] == m[k] for k in o))
+    require(min(same) == max(same), "the same number of identical episodes in every primary cell")
+    put("sameEpisodes", same[0])
+    for c in primary:
+        require(
+            summary[c]["optimal_minus"]["myopic_unbounded"]["std_ratio"]["ci95"][1] == 1.0,
+            "ratio interval ends at one",
+        )
+    window_trades = sum(m["trades"] for m in mk["chosen"])
+    put("tradesWindow", window_trades)
+    put("tradesPerHour", num(window_trades / (n * st["episodes_per_market"]), 0))
 
     rows = []
     for c in summary:
@@ -441,6 +505,8 @@ def replay(
 
     rows_d = desc["markets"]
     put("modelSpread", num(desc["model_spread_median_of_markets"], 3))
+    put("modelSpreadRounded", num(desc["model_spread_rounded_median_of_markets"], 3))
+    put("crossedCleared", desc["crossed_levels_cleared"])
     put("bookSpread", num(desc["others_spread_median_of_markets"], 3))
     put("bookSpreadLow", num(min(r["others_spread_median"] for r in rows_d), 3))
     put("bookSpreadHigh", num(max(r["others_spread_median"] for r in rows_d), 3))

@@ -53,6 +53,8 @@ def block() -> str:
     golden = sum(r["only_by_golden"] for r in planted)
     missed = [r for r in planted if not r["noticed"] and not r["only_by_golden"]]
     by_golden = [r for r in planted if r["only_by_golden"]]
+    first = json.loads((ROOT / "results" / "planted_first_runs.json").read_text())["stages"]
+    through = sum(len(s["got_through"]) for s in first)
     lines = [
         START,
         f"Measured on an {machine['cpu']} with {machine['memory_gb']} GB, one core, other programs running"
@@ -76,7 +78,9 @@ def block() -> str:
         f" {golden} more are caught only by the stored hashes of the golden replays"
         + (f" ({', '.join(r['error'] for r in by_golden)})" if by_golden else "")
         + f"; {len(missed)} get through"
-        + (f": {'; '.join(r['file'] + ', ' + r['error'] for r in missed)}." if missed else "."),
+        + (f": {'; '.join(r['file'] + ', ' + r['error'] for r in missed)}." if missed else ".")
+        + f" On their first runs {through} of them got through and were closed by new tests"
+        " (`results/planted_first_runs.json`).",
         END,
     ]
     return "\n".join(lines)
@@ -152,9 +156,16 @@ def reproduction() -> str:
     held = [k for k, v in rep["statements"].items() if v["holds"]]
     failed = [k for k, v in rep["statements"].items() if not v["holds"]]
     obj = prim["objective"]
+    va = runs["variant_a_exact_quotes"]["judged"]["optimal"]
+    vb = runs["variant_b_half_step"]["judged"]["optimal"]
+    po = prim["judged"]["optimal"]
     lines += [
         "",
-        f"Primary run: {n_rep} of 10 numbers reproduced. The optimal row matches; the baseline row matches only in"
+        f"Primary run: {n_rep} of 10 numbers reproduced. The optimal row matches, though all five of ours lie above"
+        f" the paper's and only {sum(v['inside_our_interval'] for v in po.values())} of five pass the stricter test"
+        " (the paper's number inside our 95% interval); with exact maximisers instead of the quote grid"
+        f" {sum(v['reproduced'] for v in va.values())} of five match, with half the time step"
+        f" {sum(v['reproduced'] for v in vb.values())} of five. The baseline row matches only in"
         f" its mean. Read as footnote 4 says (myopic quotes, no inventory bound), {prim['myopic_paths_beyond_Q']:,} of"
         " 10,000 baseline paths pass the bound, not 'very rarely'; with the quotes withdrawn at the bound (a variant"
         " added after seeing the primary run, and counted) all five baseline numbers match. Optimal minus baseline on"
@@ -233,7 +244,9 @@ def synthetic() -> str:
         "middle to the tick; A2 puts the others' 100 shares on each of ten levels per side, "
         "from one tick around p outwards, so that a quote waits behind the others at its price and is reached "
         "only by orders that sweep whole levels; A3 adds feed, order and cancel latency to A2 pro rata; A4 adds the "
-        "taker fee 0.01 and a maker rebate of a quarter of it. Behind the book the optimal policy earns "
+        "taker fee 0.01 and a maker rebate of a quarter of it (no fee is ever paid: the quotes are post-only and part A "
+        "does not unwind, so A4 measures the rebate). The paper's flow carries no information, so the book can only "
+        "take fills away; adverse selection is not tested here. Behind the book the optimal policy earns "
         f"{a2['optimal']['table']['mean']['value']:.2f} instead of {a0['optimal']['table']['mean']['value']:.2f}, "
         "the myopic one "
         f"{a2['myopic_unbounded']['table']['mean']['value']:.2f} instead of "
@@ -244,9 +257,15 @@ def synthetic() -> str:
     return "\n".join(lines)
 
 
+def _f(x: float) -> str:
+    """Two decimals, never a negative zero."""
+    text = f"{x:.2f}"
+    return text.lstrip("-") if float(text) == 0 else text
+
+
 def _ci(x: dict) -> str:
     lo, hi = x["ci95"]
-    return f"{x['value']:.2f} ({lo:.2f} to {hi:.2f})"
+    return f"{_f(x['value'])} ({_f(lo)} to {_f(hi)})"
 
 
 def replay() -> str:
@@ -317,23 +336,50 @@ def replay() -> str:
         "each way in the primary cells; the last four rows are the rule's sensitivity runs at pro rata, no "
         "rebate (latency 0 and 1 s, quotes rounded to the nearest tick, one eight-hour episode per market).",
     ]
+    window_trades = sum(m["trades"] for m in mk["chosen"])
+    hours = n * st["episodes_per_market"]
+    syn = json.loads((ROOT / "results" / "synthetic_study.json").read_text())
+    fills_a0 = syn["setups"]["A0 bridge"]["policies"]["optimal"]["fills"]["mean"]
+    episodes = json.loads((ROOT / "results" / "replay_episodes.json").read_text())
+    cell = primary[0]
+    opt = {
+        (e["market"], e["episode"]): e["executable"]
+        for e in episodes
+        if e["cell"] == cell and e["policy"] == "optimal"
+    }
+    myo = {
+        (e["market"], e["episode"]): e["executable"]
+        for e in episodes
+        if e["cell"] == cell and e["policy"] == "myopic_unbounded"
+    }
+    same = sum(opt[k] == myo[k] for k in opt)
+    lines += [
+        "",
+        f"The comparison is nearly empty: in the cell {cell} the optimal and the unbounded myopic quoter end {same} of "
+        f"{len(opt)} episodes with exactly the same PnL, so the ratio of standard deviations rests on the remaining "
+        "few, and the upper end of its interval (1.00) comes from resamples that contain only markets where the two "
+        f"coincide. With {n} markets the percentile bootstrap over markets is likely to give intervals that are too narrow.",
+    ]
     desc_path = ROOT / "results" / "replay_describe.json"
     if desc_path.exists():
         desc = json.loads(desc_path.read_text())
         rows = desc["markets"]
         lines += [
             "",
-            "Why, measured after the primary run (rule, Changes 3; no PnL): once a second, the optimal "
-            "quotes at zero inventory, rounded away from the middle, against the best prices of the others. "
-            f"The model quotes a median spread of {desc['model_spread_median_of_markets']:.3f} (median over "
-            f"markets), the captured books {desc['others_spread_median_of_markets']:.3f} (per market "
+            "Why, measured after the primary run (rule, Changes 3 and 4; no PnL): once a second, the optimal "
+            "quotes at zero inventory against the best prices of the others. Before rounding, the model quotes a "
+            f"median spread of {desc['model_spread_median_of_markets']:.3f} (median over markets; "
+            f"{desc['model_spread_rounded_median_of_markets']:.3f} after rounding away from the middle), the captured "
+            f"books {desc['others_spread_median_of_markets']:.3f} (per market "
             f"{min(r['others_spread_median'] for r in rows):.3f} to {max(r['others_spread_median'] for r in rows):.3f}); "
-            f"the bid sits a median of {min(r['bid_ticks_behind_median'] for r in rows):g} to "
+            f"the rounded bid sits a median of {min(r['bid_ticks_behind_median'] for r in rows):g} to "
             f"{max(r['bid_ticks_behind_median'] for r in rows):g} ticks behind the best bid, and at least one "
             f"quote is at or inside the best prices {100 * desc['share_at_or_inside_touch']:.1f}% of the time "
-            f"(in {sum(r['share_at_or_inside_touch'] > 0 for r in rows)} of the {len(rows)} markets at all). The "
-            "paper's Table 1 describes a market whose optimal spread is about five cents; these books are tighter, "
-            "and orders that reach a quote several ticks behind the best price are rare.",
+            f"(in {sum(r['share_at_or_inside_touch'] > 0 for r in rows)} of the {len(rows)} markets at all). From "
+            f"counts already reported: the {n} markets print {window_trades:,} trades in {hours} market-hours, about "
+            f"{window_trades / hours:.0f} an hour of any size at any price, while in the paper's model the optimal "
+            f"policy alone is filled {fills_a0:.1f} times an hour. Table 1 of the paper describes a market with a "
+            "wider optimal spread and more activity than these books show.",
         ]
     lines.append(END4)
     return "\n".join(lines)
