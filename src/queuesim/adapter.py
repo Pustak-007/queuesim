@@ -195,7 +195,9 @@ class Adapter:
         self._group = []
 
     def _snapshot(self, fact: Book) -> None:
-        ns = self._time(fact.recv_ns)
+        """A trusted book replaces ours by differences, at the time of receipt. The venue also sends
+        books now and then while ours is known; one that changes nothing must not move the clock (its
+        receipt time runs ahead of the venue's times of the changes that follow)."""
         new: dict[tuple[int, int], int] = {}
         for side, levels in ((BID, fact.bids), (ASK, fact.asks)):
             for price, micro in levels:
@@ -203,14 +205,20 @@ class Adapter:
                     new[(side, price)] = to_lots(micro)
         if self._known:
             self.counts["snapshots_while_known"] += 1
-        # Removals first, so that a new level never meets an old crossing one of the other side.
-        for key in sorted(set(self._book) - set(new)):
-            self._emit_level(ns, key[0], key[1], 0)
-        for key in sorted(new):
-            if self._book.get(key) != new[key]:
+        gone = sorted(set(self._book) - set(new))
+        changed = sorted(key for key in new if self._book.get(key) != new[key])
+        closes = bool(self.gaps) and self.gaps[-1][1] == -1
+        if gone or changed or closes:
+            ns = self._time(fact.recv_ns)
+            if self._known and (gone or changed):
+                self.counts["snapshots_that_changed_a_known_book"] += 1
+            # Removals first, so that a new level never meets an old crossing one of the other side.
+            for key in gone:
+                self._emit_level(ns, key[0], key[1], 0)
+            for key in changed:
                 self._emit_level(ns, key[0], key[1], new[key] * MICRO_PER_LOT)
-        if self.gaps and self.gaps[-1][1] == -1:
-            self.gaps[-1] = (self.gaps[-1][0], ns)
+            if closes:
+                self.gaps[-1] = (self.gaps[-1][0], ns)
         self._known = True
         self.counts["snapshots"] += 1
 

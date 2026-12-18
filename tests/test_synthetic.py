@@ -1,4 +1,4 @@
-"""Synthetic books from the paper's model and the bridge to the Monte Carlo (docs/replay-rule.md, section 3)."""
+"""Synthetic books from the paper's model and the bridge to the Monte Carlo (replay rule, section 3)."""
 
 from __future__ import annotations
 
@@ -198,3 +198,24 @@ def test_sweep_book_with_latency_and_fees_adds_up(small: Solution, queue: int) -
         assert np.all(r.fees >= 0)  # maker only: rebates, no fees
         assert r.fees.sum() > 0 and r.fills.sum() > 0
     assert stream["sweeps"] > 0
+
+
+def test_the_strategy_acts_only_after_its_feed_latency(
+    small: Solution, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import queuesim.lockstep as lockstep
+
+    seen: list[int] = []
+
+    class Recording(Engine):
+        def place(self, order_id: int, side: int, price: int, size: int, post_only: bool = False) -> None:
+            seen.append(self.now)
+            super().place(order_id, side, price, size, post_only)
+
+    monkeypatch.setattr(lockstep, "Engine", Recording)
+    paths = price_paths(SMALL, 5, 200)
+    lat = 400_000_000
+    run(SMALL, policies(small)[:1], paths, Setup("x", 10_000, latency_ns=lat), list(range(5)))
+    assert seen and min(seen) == lat
+    steps = {t % paths.step_ns for t in seen}
+    assert lat in steps  # orders sent when the step's price is heard

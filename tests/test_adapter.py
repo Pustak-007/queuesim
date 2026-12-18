@@ -163,3 +163,18 @@ def test_adapter_output_is_accepted_by_both_engines(engine_class) -> None:
     while eng.next() is not None:
         pass
     assert a.counts["level_sizes_rounded"] > 0 and a.counts["snapshots"] > 1  # the run reached these
+
+
+def test_episode_keeps_its_tail_and_drops_what_follows() -> None:
+    events = [(t, LEVEL, BID, 490_000, 100) for t in (50, 99, 100, 150, 199, 200, 205, 210, 211)]
+    ep = cut_episode(events, [], 100, 200, 10)
+    assert [e[0] for e in ep.events if e[0] > 0] == [50, 99, 100, 105, 110]
+    assert ep.last == 110
+
+
+def test_a_book_that_changes_nothing_does_not_move_the_clock() -> None:
+    a = adapter_with_book()
+    a.feed(Book(9_000 * MS, ((490_000, 100 * S),), ((510_000, 100 * S),)))  # received late, same book
+    a.feed(Change(2_100 * MS, 2_000, BID, 490_000, 99 * S))
+    a.finish()
+    assert a.counts["time_raised"] == 0 and a.events[-1][0] == 2_000 * MS

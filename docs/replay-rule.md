@@ -250,4 +250,13 @@ that a test that reaches nothing fails.
 
 ## Changes
 
-(none yet)
+1. 2026-12-18, before any part B number (only the adapter's counts had been looked at). The venue
+   resends whole books now and then while ours is known (1,283 times in the 13 chosen markets). The
+   adapter stamped each with its receipt time, which is later than the venue time of the changes that
+   follow, so 19,721 later facts had their time raised. A book that changes nothing in lots and closes no
+   gap now leaves the clock alone; one that does change something is still applied at its receipt time,
+   and is counted (`snapshots_that_changed_a_known_book`).
+2. 2026-12-18, same moment. The last episode ends at 24:00 UTC, which is the cut: no fact after it may be
+   read, so its 10 s tail (section 4.4) is impossible. The tail of each episode is `min(10 s, cut - end)`,
+   so zero for the last one; markouts that would need facts past the last fact read are not computed and
+   are counted.
