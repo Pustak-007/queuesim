@@ -106,10 +106,7 @@ public:
     // The caller checks config_ok and first_bad_event first (the Python wrapper does).
     Engine(const Config& config, std::vector<Event> events)
         : c_(config), events_(std::move(events)),
-          levels_(static_cast<std::size_t>(ONE / config.tick)) {
-        depth_[0].assign(levels_, 0);
-        depth_[1].assign(levels_, 0);
-    }
+          levels_(static_cast<std::size_t>(ONE / config.tick)) {}
 
     std::int64_t now() const { return now_; }
     bool clock_went_back() const { return went_back_; }
@@ -117,7 +114,7 @@ public:
     const std::vector<Order>& orders() const { return orders_; }
     std::int64_t depth(int side, std::int64_t price) const {
         if (price <= 0 || price >= ONE || price % c_.tick != 0) return 0;
-        return depth_[static_cast<std::size_t>(side)][static_cast<std::size_t>(price / c_.tick)];
+        return get(side, price);
     }
 
     void place(std::int64_t id, std::int64_t side, std::int64_t price, std::int64_t size,
@@ -209,15 +206,24 @@ private:
     }
 
     std::size_t index(std::int64_t price) const { return static_cast<std::size_t>(price / c_.tick); }
-    std::int64_t& at(std::int64_t side, std::int64_t price) {
-        return depth_[static_cast<std::size_t>(side)][index(price)];
+    // The others' depth at a level. The arrays (one slot per tick: 2 x 1e6 with a tick of 1) are
+    // made at the first level with a size, so a stream of trades alone, as in the no-book setups,
+    // needs none: 1,500 engines at once once took 24 GB on Linux.
+    std::int64_t get(std::int64_t side, std::int64_t price) const {
+        const auto& d = depth_[static_cast<std::size_t>(side)];
+        return d.empty() ? 0 : d[index(price)];
     }
 
     // Best price of the others on a side, 0 if empty. Kept up to date by set_depth.
     std::int64_t best(std::int64_t side) const { return best_[static_cast<std::size_t>(side)]; }
 
     void set_depth(std::int64_t side, std::int64_t price, std::int64_t size) {
-        at(side, price) = size;
+        if (depth_[0].empty()) {
+            if (size == 0) return;  // all levels are empty and stay so; best_ is 0 on both sides
+            depth_[0].assign(levels_, 0);
+            depth_[1].assign(levels_, 0);
+        }
+        depth_[static_cast<std::size_t>(side)][index(price)] = size;
         auto& b = best_[static_cast<std::size_t>(side)];
         if (size > 0) {
             if (b == 0 || !at_least_as_good(side, b, price)) b = price;  // empty or strictly better
@@ -238,7 +244,7 @@ private:
 
     // Others at a level now hold `size`; less than before without a trade means cancels.
     void set_level(std::int64_t side, std::int64_t price, std::int64_t size) {
-        const std::int64_t old = at(side, price);
+        const std::int64_t old = get(side, price);
         if (size < old) {
             const std::int64_t gone = old - size;
             for (Order& o : orders_) {
@@ -301,6 +307,7 @@ private:
     std::int64_t crossing_depth(std::int64_t side, std::int64_t price) const {
         const auto& d = depth_[static_cast<std::size_t>(side)];
         std::int64_t sum = 0;
+        if (d.empty()) return 0;
         if (side == ASK) {
             for (std::size_t i = 1; i <= index(price) && i < levels_; ++i) sum += d[i];
         } else {
@@ -352,7 +359,7 @@ private:
             if (!orders_.empty()) cross(e.time, origin, part);
         } else if (e.kind == TRADE) {
             const std::int64_t passive = 1 - e.side;
-            const std::int64_t left = at(passive, e.price) - e.size;
+            const std::int64_t left = get(passive, e.price) - e.size;
             set_depth(passive, e.price, left > 0 ? left : 0);
             bool any = false;
             for (const Order& o : orders_)
@@ -426,14 +433,14 @@ private:
         if (best(other) != 0 && at_least_as_good(side, price, best(other))) {
             while (o.remaining > 0 && best(other) != 0 && at_least_as_good(side, price, best(other))) {
                 const std::int64_t level = best(other);
-                const std::int64_t take = std::min(o.remaining, at(other, level));
-                set_depth(other, level, at(other, level) - take);
+                const std::int64_t take = std::min(o.remaining, get(other, level));
+                set_depth(other, level, get(other, level) - take);
                 part = fill(time, origin, part, o, level, take, false);
             }
             if (o.remaining > 0) send(time, origin, part, {CANCELED, id, o.remaining, TOOK, 0, 0});
             return;
         }
-        o.ahead = at(side, price);
+        o.ahead = get(side, price);
         orders_.push_back(o);
     }
 
