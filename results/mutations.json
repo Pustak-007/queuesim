@@ -402,6 +402,246 @@
   "only_by_golden": false
  },
  {
+  "file": "model.py",
+  "error": "H^b with the sign of z flipped",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "H^a with the bid's gain",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "k(t) falling instead of rising",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "activity without the square root",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "ask shape with a wrong denominator",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "cubic coefficient dropped",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "bid withdrawn too early",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "ask withdrawn too early",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "quote grid always rounds down",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "root bracket the wrong way round",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "price volatility without 1 - p",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "model.py",
+  "error": "uncertainty term inverted",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "Neumann row at p_min lost",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "Neumann row at p_max lost",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "z^b with the sign of z^a",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "z^a with the sign of z^b",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "bid allowed at Q, not at -Q",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "ask allowed at -Q, not at Q",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "terminal penalty without 1 - p",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "terminal penalty a reward",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "running penalty a reward",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "diffusion doubled",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "ask Hamiltonian halved",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "latent drift with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "no interpolation in q",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "hjb.py",
+  "error": "interpolation in t reversed",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "VaR with the wrong sign",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "VaR is the worst loss",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "tail one path too long",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "cash from the wrong side's fills",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "inventory moves the wrong way",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "fills not cut at the bound",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "running penalty with varsigma not squared",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "price step h instead of sqrt h",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "outcome a fair coin",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "myopic quotes off z = 0",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "Monte Carlo bid from z^a",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "Avellaneda-Stoikov reservation price the wrong way",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "standard error of the mean too small",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
+  "file": "paper_mc.py",
+  "error": "variance reported as std",
+  "noticed": true,
+  "only_by_golden": false
+ },
+ {
   "file": "generate.py",
   "error": "streams without trades",
   "noticed": true,
