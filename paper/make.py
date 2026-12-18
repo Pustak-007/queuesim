@@ -561,7 +561,7 @@ def figure_b(rows: list[dict[str, Any]]) -> None:
             fontsize=8,
             color=MUTED,
         )
-    right.set_title("optimal bid: median ticks behind best bid", fontsize=10, color=INK, loc="left")
+    right.set_title("optimal bid: ticks behind best (median)", fontsize=10, color=INK, loc="left")
     left.set_yticks(list(ys), [f"tick {r['tick']:g}" for r in rows])
     left.invert_yaxis()
     for axis in (left, right):
