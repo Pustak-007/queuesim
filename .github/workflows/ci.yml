@@ -10,6 +10,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +20,11 @@ jobs:
       - run: pip install ".[dev]"
       - run: ruff check . && ruff format --check .
       - run: mypy
-      - run: pytest -q
+      # Each test's name, a traceback if one hangs, and a memory cap so that a runaway test fails
+      # instead of starving the runner (the first Linux run lost its runner during the tests).
+      - run: |
+          if [ "$RUNNER_OS" = Linux ]; then ulimit -v 12000000; fi
+          pytest -v -o faulthandler_timeout=300
       - name: Golden replays and README numbers still follow from the stored results
         run: |
           python bench/golden.py > /dev/null
