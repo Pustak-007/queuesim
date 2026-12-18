@@ -55,7 +55,7 @@ def optimal_any_q(sol: Solution) -> Policy:
             out[frac] = (1.0 - w[frac]) * out[frac] + w[frac] * _interp_rows(sol, m, p[frac], hi)
         return out
 
-    def quote(n: int, t: float, p: Array, q: Array) -> tuple[Array, Array]:
+    def quote(n: float, t: float, p: Array, q: Array) -> tuple[Array, Array]:
         x = (q + par.Q) / par.Delta
         if np.any((x < -1e-9) | (x > nq - 1 + 1e-9)):
             raise ValueError("inventory beyond the bound")
@@ -248,8 +248,9 @@ class Quoter:
             self.fills.append(Fill(m[0], side, price, size, net_fee, maker))
             self.counts["fills"] += 1
             if s.remaining == 0:
+                # The target was sized for the position before the fill: wait for new targets.
                 self.sides[side] = _Side()
-                self._act(side)
+                self.wanted[side] = None
             return True
         if kind == CANCELED:
             side = self._side_of(m[2])

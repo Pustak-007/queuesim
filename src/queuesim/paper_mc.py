@@ -29,7 +29,7 @@ from queuesim.model import (
 )
 
 SEED = 20261218
-QuoteFn = Callable[[int, float, Array, Array], tuple[Array, Array]]
+QuoteFn = Callable[[float, float, Array, Array], tuple[Array, Array]]  # slot (may be fractional), t, p, q
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ def optimal(sol: Solution, steps_per_slot: int = 1, quotes: int | str | None = "
     assert grid is None or isinstance(grid, int)
     nq = len(sol.q)
 
-    def quote(n: int, t: float, p: Array, q: Array) -> tuple[Array, Array]:
+    def quote(n: float, t: float, p: Array, q: Array) -> tuple[Array, Array]:
         m = n / steps_per_slot
         i = np.rint((q + par.Q) / par.Delta).astype(np.int64)
         if np.any((i < 0) | (i >= nq)) or np.any(sol.q[i] != q):
@@ -115,7 +115,7 @@ def myopic(par: Params, quotes: int | None, bounded: bool = False) -> Policy:
     """The maximisers at z = 0 (instantaneous expected mark-to-market profit); by default without
     the inventory bound (footnote 4), with `bounded` withdrawn at |q| = Q like the other policies."""
 
-    def quote(n: int, t: float, p: Array, q: Array) -> tuple[Array, Array]:
+    def quote(n: float, t: float, p: Array, q: Array) -> tuple[Array, Array]:
         zero = np.zeros_like(p)
         bid = hamiltonian_bid(par, t, p, zero, quotes)[1]
         ask = hamiltonian_ask(par, t, p, zero, quotes)[1]
@@ -130,7 +130,7 @@ def avellaneda_stoikov(par: Params) -> Policy:
     """Avellaneda and Stoikov (2008), adapted as in docs/reproduction-rule.md section 7."""
     g = 2.0 * par.gamma  # exponential-utility coefficient matching the running penalty
 
-    def quote(n: int, t: float, p: Array, q: Array) -> tuple[Array, Array]:
+    def quote(n: float, t: float, p: Array, q: Array) -> tuple[Array, Array]:
         s2 = varsigma(par, t, p) ** 2
         left = par.T - t
         r = p - q * g * s2 * left

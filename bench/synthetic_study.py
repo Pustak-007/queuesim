@@ -129,6 +129,8 @@ def bridge(
         for c in checks.values():
             c["within_3_se"] = abs(c["diff"]) <= 3 * c["se"]
             passed &= bool(c["within_3_se"])
+        # Not part of the criterion: the marked value X_T + q_T p_T, without the noise of q_T (Y - p_T).
+        checks["mean_marked_not_judged"] = _paired(r.spread + r.inventory, o.marked)
         rows[name] = {
             "checks": checks,
             "reference": {
