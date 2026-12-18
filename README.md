@@ -179,7 +179,7 @@ project until the test of a sister project on those days has been run.
     python bench/hjb_study.py results/hjb_study.json                  # grid choice, about 8 minutes
     python bench/reproduce_paper.py results/hjb_study.json results/paper_reproduction.json results/figures
     python bench/synthetic_study.py results/synthetic_study.json      # part A, about 30 minutes on 4 cores
-    python bench/replay_study.py survey      # part B: needs the captured data and eventbook (not included)
+    python bench/replay_study.py survey      # part B: needs the captured data (not included) and pip install ".[capture]"
     python bench/replay_study.py extract
     python bench/replay_study.py run         # about 20 minutes on 4 cores
     python bench/replay_study.py describe

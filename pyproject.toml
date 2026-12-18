@@ -13,6 +13,8 @@ dependencies = ["numpy>=2", "scipy>=1.13"]
 [project.optional-dependencies]
 dev = ["hypothesis>=6", "mypy>=1.10", "pytest>=8", "ruff>=0.9"]
 figures = ["matplotlib>=3.8"]
+# Only for reading the capture (src/queuesim/capture.py, bench/replay_study.py survey/extract).
+capture = ["eventbook @ git+https://github.com/Pustak-007/eventbook"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
