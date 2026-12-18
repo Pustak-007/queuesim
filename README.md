@@ -17,6 +17,8 @@ hardly trade, so their PnL is close to zero and no verdict is reached (a small s
 
 ## What is here
 
+- `paper/queuesim.pdf`: the paper (11 pages). Every number in it is written by `paper/make.py` from
+  `results/*.json` into `paper/results.tex`; `paper/build.sh` rebuilds it.
 - `docs/model.md`: the paper's model, control problem, numerical scheme and parameters, what can be
   reproduced (Table 2 is the only table of numbers) and what the paper leaves open.
 - `docs/engine.md`: the rules of the engine. One binary contract; the other traders' level-2 book from
@@ -184,6 +186,7 @@ project until the test of a sister project on those days has been run.
     python bench/replay_study.py run         # about 20 minutes on 4 cores
     python bench/replay_study.py describe
     python bench/report.py                   # numbers of this README
+    sh paper/build.sh                        # numbers, tables and figures of the paper, then pdflatex + bibtex
     cmake -S . -B build/fuzz && cmake --build build/fuzz && ctest --test-dir build/fuzz
 
 ## Licence
