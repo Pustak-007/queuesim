@@ -106,7 +106,7 @@ ERRORS = [
     ("period.py", "    if not after_test_start:\n", "    if False:\n", "test period open by default"),
     ("period.py", "if _ns(now or datetime.now(UTC)) < _ns(TEST_RUN_FROM):", "if False:", "test period open before the other test"),
     ("period.py", "return wall_ns < _ns(TEST_START)", "return wall_ns <= _ns(TEST_START)", "record at the cut kept"),
-    # the model, the maximisers and the HJB solver (session 012)
+    # the model, the maximisers and the HJB solver (docs/reproduction-rule.md)
     ("model.py", "return a * shape_bid(par, t, p, pi) * (p - pi - z)", "return a * shape_bid(par, t, p, pi) * (p - pi + z)", "H^b with the sign of z flipped"),
     ("model.py", "return a * shape_ask(par, t, p, pi) * (pi - p - z)", "return a * shape_ask(par, t, p, pi) * (p - pi - z)", "H^a with the bid's gain"),
     ("model.py", "return par.k0 + (par.k1 - par.k0) * np.expm1", "return par.k0 + (par.k0 - par.k1) * np.expm1", "k(t) falling instead of rising"),
@@ -153,7 +153,7 @@ ERRORS = [
     ("generate.py", "        if r < 0.03:  # the middle jumps by a few ticks\n", "        if False:\n", "streams without jumps"),
     ("generate.py", "rng.random() < 0.5))", "False))", "schedules never post-only"),
     ("generate.py", "        if placed and rng.random() < 0.3:\n", "        if False:\n", "schedules never cancel"),
-    # the replay study (session 013): synthetic books, quotes to orders, lockstep, adapter, harness, capture
+    # the replay study (docs/replay-rule.md): synthetic books, quotes to orders, lockstep, adapter, harness, capture
     ('synthetic.py', 'children = np.random.SeedSequence(seed).spawn(2)', 'children = np.random.SeedSequence(seed + 1).spawn(2)', 'price paths not those of the Monte Carlo'),
     ('synthetic.py', 'y = (outcome.random(n_paths) < p).astype(np.float64)', 'y = (outcome.random(n_paths) < 0.5).astype(np.float64)', 'outcome not drawn from p_T'),
     ('synthetic.py', 'cap_b = np.minimum(p + CAP, par.p_max)', 'cap_b = np.minimum(p + CAP / 5, par.p_max)', 'sell limits capped too low'),

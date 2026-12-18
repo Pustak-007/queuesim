@@ -30,8 +30,8 @@ leaves open. It was written before any code of this repository solved anything.
   - `B^b = (2 pi / (pi + p))^nu exp(-k(t) (p - pi))`, `B^a = (2 (1 - pi) / (2 - pi - p))^nu exp(-k(t) (pi - p))`,
   - `k(t) = k0 + (k1 - k0) (e^{kappa t/T} - 1) / (e^kappa - 1)`.
 - Conditions on the intensities (Assumption 3.1, A3): bounded, `C^2` in `pi`, `d Lambda^b / d pi > 0`,
-  `d Lambda^a / d pi < 0`, and the curvature condition `Lambda Lambda'' / (Lambda')^2 < 2`. Session 012
-  must check the curvature condition for the parameters of Table 1 numerically, since the factor
+  `d Lambda^a / d pi < 0`, and the curvature condition `Lambda Lambda'' / (Lambda')^2 < 2`. The curvature condition
+  is checked numerically for the parameters of Table 1 (`tests/test_hjb.py`), since the factor
   `(2 pi / (pi + p))^nu` is not of the plain exponential form for which it is classical.
 
 ## 3. Control problem

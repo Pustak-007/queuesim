@@ -271,3 +271,8 @@ that a test that reaches nothing fails.
    does remove them), so a crossed book could enter its medians. Fixed, and the measure run again; it
    now also reports how many crossed levels were removed and the model's spread after rounding to the
    tick (the first run reported it unrounded). Still descriptive, no PnL; no primary number changes.
+5. 2026-12-18, wording only; no method, run or number changes. "Session NNN" in this file and in
+   `docs/reproduction-rule.md` names a working session of this project; the commit history gives its date
+   and time. "CLAUDE.md, open question to the owner" in section 0 refers to the author's private working
+   notes: whether the developer terms of the other venue in the capture (Kalshi) allow this use is not
+   settled, so its records are not read.

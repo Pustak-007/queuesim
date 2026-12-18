@@ -177,8 +177,9 @@ project until the test of a sister project on those days has been run.
 
 ## Reproduce
 
-    pip install ".[dev,figures]"             # builds the C++ module
-    pytest -q
+    uv venv -p 3.12 && source .venv/bin/activate   # Python 3.12, uv: https://docs.astral.sh/uv/
+    uv pip install ".[dev,figures]"          # builds the C++ module
+    pytest -q                                # tests of the capture reader are skipped without eventbook
     python bench/golden.py                   # golden replays
     python bench/throughput.py results/throughput.json
     python bench/mutations.py results/mutations.json
@@ -192,6 +193,7 @@ project until the test of a sister project on those days has been run.
     python bench/report.py                   # numbers of this README
     sh paper/build.sh                        # numbers, tables and figures of the paper, then pdflatex + bibtex
     cmake -S . -B build/fuzz && cmake --build build/fuzz && ctest --test-dir build/fuzz
+    # on macOS add -DADDRESS_SANITIZER=OFF to the first cmake: the address sanitizer of Apple clang aborts at start-up
 
 ## Licence
 
