@@ -141,3 +141,10 @@ policy that sees `(t, p, q)`, and return fills that depend on:
 
 The same engine serves two inputs: a synthetic book driven by the paper's own model (to separate what the
 book changes from what the model assumes), and recorded level-2 books of the development period.
+
+## 10. Choices made for the reproduction
+
+The open points of section 8 were settled in `docs/reproduction-rule.md` before any number was computed
+(grids by a convergence study, VaR as minus the 500th smallest of 10,000 PnLs, seed 20261218, Monte Carlo
+step equal to the solver's step, myopic quotes at `z = 0` without the bound as footnote 4 says); later
+changes are listed there under "Changes" with their reasons.
